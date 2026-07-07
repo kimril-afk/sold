@@ -1,0 +1,2960 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Soldatsjukvård Fältstöd</title>
+<meta name="description" content="Fältstöd och repetitionsverktyg för taktisk stridssjukvård (TCCC). Fungerar offline.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#232a23">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Soldatsjv">
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+
+:root {
+  --bg: #232a23;
+  --card: #2d362c;
+  --card2: #353f33;
+  --border: #404a3e;
+  --accent: #a4cc4a;
+  --accent2: #7a9a36;
+  --red: #d4493a;
+  --amber: #e09328;
+  --blue: #5d85d6;
+  --purple: #9070d4;
+  --teal: #34a08e;
+  --text: #f2efe6;
+  --muted: #a3b099;
+  --muted2: #7c8a72;
+  --bottombar: #1d231d;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* TOPO BG */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cpath d='M200,50 Q300,100 350,200 Q300,300 200,350 Q100,300 50,200 Q100,100 200,50Z' fill='none' stroke='%23404a3e' stroke-width='1' opacity='0.4'/%3E%3Cpath d='M200,80 Q280,120 320,200 Q280,280 200,320 Q120,280 80,200 Q120,120 200,80Z' fill='none' stroke='%23404a3e' stroke-width='1' opacity='0.35'/%3E%3Cpath d='M200,110 Q260,140 290,200 Q260,260 200,290 Q140,260 110,200 Q140,140 200,110Z' fill='none' stroke='%23404a3e' stroke-width='1' opacity='0.3'/%3E%3Cpath d='M200,140 Q240,160 260,200 Q240,240 200,260 Q160,240 140,200 Q160,160 200,140Z' fill='none' stroke='%23404a3e' stroke-width='1' opacity='0.25'/%3E%3C/svg%3E");
+  background-size: 400px 400px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* SCREENS */
+.screen { display: none; flex-direction: column; height: 100vh; padding-bottom: 72px; position: relative; z-index: 1; }
+.screen.active { display: flex; }
+
+/* HEADER */
+.page-header {
+  padding: 56px 20px 16px;
+  flex-shrink: 0;
+}
+.page-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.page-header p { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+.divider { height: 1px; background: var(--border); margin: 0 20px 16px; }
+
+/* SCROLL AREA */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* CARDS */
+.card-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  position: relative;
+  overflow: hidden;
+}
+
+.card-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  border-radius: 14px 0 0 14px;
+}
+
+.card-item:active { transform: scale(0.98); background: var(--card2); }
+
+.card-accent-green::before { background: var(--accent); }
+.card-accent-red::before { background: var(--red); }
+.card-accent-amber::before { background: var(--amber); }
+.card-accent-blue::before { background: var(--blue); }
+.card-accent-purple::before { background: var(--purple); }
+.card-accent-teal::before { background: var(--teal); }
+
+.card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--card2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.card-text { flex: 1; }
+.card-text h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.card-text p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+.card-arrow { color: var(--muted2); font-size: 16px; flex-shrink: 0; }
+
+/* BOTTOM NAV */
+.bottombar {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background: var(--bottombar);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.nav-icon { font-size: 20px; }
+.nav-label { font-size: 8.5px; font-weight: 500; color: var(--muted); font-family: 'Inter', sans-serif; }
+.nav-btn { padding: 9px 2px 7px; }
+.nav-btn.active .nav-label { color: var(--accent); }
+.nav-btn.active .nav-icon { filter: drop-shadow(0 0 6px rgba(143,181,58,0.6)); }
+
+/* ===== DETAIL VIEW ===== */
+.detail-screen {
+  display: none;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 200;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.detail-screen.active { display: flex; }
+
+.detail-header {
+  padding: 52px 20px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Inter', sans-serif;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.detail-titles { flex: 1; }
+.detail-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.detail-title { font-size: 22px; font-weight: 700; color: var(--text); }
+
+.detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* MARCH LETTERS */
+.march-grid { display: flex; flex-direction: column; gap: 10px; }
+
+.algo-toggle {
+  display: flex;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.algo-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.04em;
+}
+.algo-btn.active {
+  background: var(--accent2);
+  color: #f2efe6;
+}
+
+/* FAS-VÄXLARE */
+.phase-toggle {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.phase-btn {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 7px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.02em;
+}
+.phase-btn.active { background: var(--accent2); color: #f2efe6; border-color: var(--accent2); }
+.phase-btn[data-phase="cuf"].active { background: var(--red); border-color: var(--red); }
+.phase-btn[data-phase="tfc"].active { background: var(--amber); border-color: var(--amber); }
+.phase-btn[data-phase="tacevac"].active { background: var(--accent2); border-color: var(--accent2); }
+
+.phase-panel { margin-bottom: 4px; }
+.phase-intro {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.phase-intro .ptag {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.phase-intro h2 { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.phase-intro p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.phase-block {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.phase-block h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.march-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.march-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.march-letter {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.march-card-text h3 { font-size: 14px; font-weight: 600; color: var(--text); }
+.march-card-text p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.march-expand {
+  display: none;
+  padding: 0 16px 14px;
+  border-top: 1px solid var(--border);
+  margin-top: 0;
+}
+.march-expand.open { display: block; }
+
+.march-expand-inner {
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.step-list { list-style: none; margin-top: 8px; }
+.sub-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-top: 10px;
+  margin-bottom: 2px;
+}
+.sub-label:first-child { margin-top: 0; }
+.step-list li {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 13px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.step-list li:last-child { border-bottom: none; }
+.step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+  flex-shrink: 0;
+  width: 20px;
+  margin-top: 1px;
+}
+
+.warn { background: rgba(192,57,43,0.08); border: 1px solid rgba(192,57,43,0.25); border-left: 3px solid var(--red); border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 12px; color: #ff9a8a; line-height: 1.6; }
+.warn strong { color: #ff6b56; display: block; font-size: 10px; letter-spacing: 0.08em; font-family: 'JetBrains Mono', monospace; margin-bottom: 3px; }
+.info { background: rgba(143,181,58,0.07); border: 1px solid rgba(143,181,58,0.2); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 12px; color: #b8d46a; line-height: 1.6; }
+.info strong { color: var(--accent); display: block; font-size: 10px; letter-spacing: 0.08em; font-family: 'JetBrains Mono', monospace; margin-bottom: 3px; }
+
+/* SCENARIO */
+.scenario-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.scenario-header {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.scenario-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.badge-cuf { background: rgba(192,57,43,0.15); color: #ff8a7a; border: 1px solid var(--red); }
+.badge-tfc { background: rgba(212,130,26,0.12); color: #f0a842; border: 1px solid var(--amber); }
+.badge-mascal { background: rgba(124,92,191,0.12); color: #b09ee0; border: 1px solid var(--purple); }
+
+.scenario-header h3 { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+
+.scenario-body { display: none; padding: 0 16px 16px; border-top: 1px solid var(--border); }
+.scenario-body.open { display: block; }
+
+.scenario-situation {
+  background: rgba(255,255,255,0.03);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.7;
+  font-style: italic;
+}
+
+.scenario-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin: 12px 0 6px;
+}
+
+/* SKILLS */
+.skill-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.skill-header {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.skill-header h3 { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+.skill-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--amber);
+  background: rgba(212,130,26,0.1);
+  border: 1px solid rgba(212,130,26,0.2);
+  padding: 3px 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.skill-body { display: none; padding: 0 16px 16px; border-top: 1px solid var(--border); }
+.skill-body.open { display: block; }
+
+/* DRUG CARDS */
+.drug-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 10px;
+}
+.drug-name { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.drug-class { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 12px; }
+.drug-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.drug-row:last-child { border-bottom: none; }
+.drug-key { color: var(--muted); }
+.drug-val { color: var(--text); font-weight: 500; text-align: right; max-width: 60%; }
+
+/* AI CHAT (Instruktör) */
+.ai-fab {
+  position: fixed;
+  bottom: 82px;
+  right: 16px;
+  width: 52px;
+  height: 52px;
+  background: var(--accent2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  cursor: pointer;
+  border: 2px solid var(--accent);
+  box-shadow: 0 4px 20px rgba(143,181,58,0.3);
+  z-index: 150;
+  transition: transform 0.15s;
+}
+.ai-fab:active { transform: scale(0.92); }
+
+.faq-fab {
+  position: fixed;
+  bottom: 84px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  background: var(--card2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--muted);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  z-index: 150;
+  transition: transform 0.15s;
+}
+.faq-fab:active { transform: scale(0.92); }
+
+.text-size-fab {
+  position: fixed;
+  bottom: 180px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 150;
+}
+.text-size-fab button {
+  width: 40px;
+  height: 34px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.text-size-fab button:active { background: var(--card); color: var(--accent); }
+
+.search-fab {
+  position: fixed;
+  bottom: 132px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  background: var(--card2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  z-index: 150;
+  transition: transform 0.15s;
+}
+.search-fab:active { transform: scale(0.92); }
+
+.search-result {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.search-result:active { background: var(--card2); }
+.search-result .sr-tab {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.search-result .sr-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.search-result .sr-snippet { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.search-result mark { background: rgba(164,204,74,0.3); color: var(--text); border-radius: 2px; padding: 0 2px; }
+.search-empty { text-align: center; padding: 30px 20px; color: var(--muted); font-size: 13px; }
+
+/* TEXTSTORLEK-SKALNING */
+body[data-textsize="1"] { font-size: 16px; }
+body[data-textsize="1"] .card-text h3, body[data-textsize="1"] .march-card-text h3,
+body[data-textsize="1"] .skill-header h3, body[data-textsize="1"] .scenario-header h3,
+body[data-textsize="1"] .note-title { font-size: 16px; }
+body[data-textsize="1"] .step-list li, body[data-textsize="1"] .march-expand-inner,
+body[data-textsize="1"] .note-body, body[data-textsize="1"] .scenario-situation,
+body[data-textsize="1"] .atmist-row, body[data-textsize="1"] .drug-row,
+body[data-textsize="1"] .card p, body[data-textsize="1"] .info, body[data-textsize="1"] .warn { font-size: 14px; }
+
+body[data-textsize="2"] { font-size: 17px; }
+body[data-textsize="2"] .card-text h3, body[data-textsize="2"] .march-card-text h3,
+body[data-textsize="2"] .skill-header h3, body[data-textsize="2"] .scenario-header h3,
+body[data-textsize="2"] .note-title { font-size: 18px; }
+body[data-textsize="2"] .step-list li, body[data-textsize="2"] .march-expand-inner,
+body[data-textsize="2"] .note-body, body[data-textsize="2"] .scenario-situation,
+body[data-textsize="2"] .atmist-row, body[data-textsize="2"] .drug-row,
+body[data-textsize="2"] .card p, body[data-textsize="2"] .info, body[data-textsize="2"] .warn { font-size: 15.5px; }
+body[data-textsize="2"] .page-header h1 { font-size: 30px; }
+
+/* TRÄNINGSLOGG */
+.trained-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.trained-badge.done {
+  background: rgba(164,204,74,0.15);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.train-progress {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.faq-q {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 16px;
+  margin-bottom: 5px;
+}
+.faq-a {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.faq-a b { color: var(--text); }
+
+.chat-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 300;
+  align-items: flex-end;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.chat-overlay.active { display: flex; }
+
+.chat-sheet {
+  background: var(--card);
+  border-radius: 18px 18px 0 0;
+  border: 1px solid var(--border);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+
+.chat-sheet-header {
+  padding: 16px 16px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.chat-drag { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 12px; display: block; }
+.chat-avatar { width: 36px; height: 36px; background: var(--accent2); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.chat-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.chat-role { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+.close-chat { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+
+.chat-msgs {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.msg { display: flex; flex-direction: column; max-width: 85%; }
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.msg.ai { align-self: flex-start; }
+
+.msg-bubble {
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.msg.user .msg-bubble { background: var(--accent2); color: #e8f0d0; border-radius: 12px 12px 2px 12px; }
+.msg.ai .msg-bubble { background: var(--card2); border: 1px solid var(--border); border-radius: 12px 12px 12px 2px; }
+
+.typing-dots { background: var(--card2); border: 1px solid var(--border); border-radius: 12px 12px 12px 2px; padding: 10px 14px; display: none; align-self: flex-start; }
+.typing-dots.vis { display: flex; gap: 5px; align-items: center; }
+.dot { width: 5px; height: 5px; background: var(--muted); border-radius: 50%; animation: bounce 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+.quick-chips {
+  padding: 8px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.qchip {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.qchip:active { background: rgba(143,181,58,0.1); color: var(--accent); }
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 16px;
+  flex-shrink: 0;
+}
+.chat-input {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  padding: 9px 12px;
+  outline: none;
+  resize: none;
+  -webkit-appearance: none;
+}
+.chat-input::placeholder { color: var(--muted); }
+.send-btn {
+  width: 38px;
+  height: 38px;
+  background: var(--accent2);
+  border: none;
+  border-radius: 10px;
+  color: #e8f0d0;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ÖVNINGSPLAN */
+.plan-form { display: flex; flex-direction: column; gap: 14px; }
+.form-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.form-select {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  padding: 11px 14px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  font-size: 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s;
+}
+.chip.sel { background: rgba(143,181,58,0.12); border-color: var(--accent); color: var(--accent); }
+.gen-btn {
+  background: var(--accent2);
+  border: none;
+  border-radius: 12px;
+  color: #e8f0d0;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  width: 100%;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: 0.02em;
+}
+.gen-btn:disabled { opacity: 0.4; }
+
+.plan-moment-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.pmom-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+.pmom-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); font-weight: 600; width: 24px; flex-shrink: 0; }
+.pmom-title { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+.pmom-mins { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--amber); background: rgba(212,130,26,0.1); border: 1px solid rgba(212,130,26,0.2); padding: 3px 7px; border-radius: 4px; flex-shrink: 0; }
+.ptype { font-family: 'JetBrains Mono', monospace; font-size: 9px; padding: 3px 7px; border-radius: 4px; flex-shrink: 0; }
+.pt-teori { background: rgba(74,114,196,0.12); color: #86abec; border: 1px solid var(--blue); }
+.pt-praktik { background: rgba(143,181,58,0.1); color: var(--accent); border: 1px solid var(--accent2); }
+.pt-scenario { background: rgba(192,57,43,0.1); color: #ff8a7a; border: 1px solid var(--red); }
+.pt-gen { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); }
+.pmom-body { padding: 12px 14px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.pmom-body ul { list-style: none; margin-top: 6px; }
+.pmom-body ul li::before { content: '→ '; color: var(--accent); }
+.instr-note { margin-top: 8px; padding: 8px 10px; background: rgba(143,181,58,0.05); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; font-size: 11px; color: var(--muted); }
+.instr-note span { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; }
+
+.load-spin { text-align: center; padding: 40px; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 12px; display: none; }
+.load-spin.vis { display: block; }
+.spin-icon { font-size: 28px; display: block; margin-bottom: 10px; animation: rotate 1.5s linear infinite; }
+@keyframes rotate { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* FICKMINNEN */
+.note-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  position: relative;
+  overflow: hidden;
+}
+.note-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--amber);
+}
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.note-cat {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(212,130,26,0.12);
+  color: var(--amber);
+  border: 1px solid rgba(212,130,26,0.25);
+  flex-shrink: 0;
+}
+.note-title { font-size: 15px; font-weight: 600; color: var(--text); flex: 1; }
+.note-body { font-size: 13px; color: var(--muted); line-height: 1.65; white-space: pre-wrap; }
+.note-card.builtin::before { background: var(--accent); }
+.note-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.note-btn {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.note-btn.del { color: #ff8a7a; border-color: rgba(192,57,43,0.3); }
+.note-empty {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--muted2);
+}
+.note-empty .big { font-size: 40px; margin-bottom: 12px; }
+.note-empty p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* CONFIRM DIALOG */
+.confirm-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 400;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.confirm-overlay.active { display: flex; }
+.confirm-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  width: 100%;
+  max-width: 320px;
+}
+.confirm-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.confirm-text { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+.confirm-actions { display: flex; gap: 10px; }
+.confirm-btn {
+  flex: 1;
+  padding: 11px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  border: 1px solid var(--border);
+}
+.confirm-btn.cancel { background: rgba(255,255,255,0.05); color: var(--text); }
+.confirm-btn.delete { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* ATMIST */
+.atmist-grid { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
+.atmist-row {
+  display: flex;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+.atmist-row:last-child { border-bottom: none; }
+.atmist-key {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--amber);
+  flex-shrink: 0;
+  width: 20px;
+}
+.facit-card { border-color: rgba(164,204,74,0.3); }
+.facit-toggle {
+  margin-top: 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(164,204,74,0.08);
+  border: 1px solid rgba(164,204,74,0.25);
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  text-align: center;
+}
+.facit-toggle:active { background: rgba(164,204,74,0.15); }
+</style>
+</head>
+<body>
+
+
+<!-- ===== SCREEN: MARCH-PAWS / CABcDE ===== -->
+<div class="screen active" id="screen-march">
+  <div class="page-header">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+      <div>
+        <h1 id="algoTitle">MARCH-PAWS</h1>
+        <p id="algoSub">Systematisk bedömning – tryck på varje bokstav för detaljer.</p>
+      </div>
+      <div class="algo-toggle">
+        <button class="algo-btn active" id="btnMarch" onclick="setAlgo('march')">MARCH</button>
+        <button class="algo-btn" id="btnCab" onclick="setAlgo('cab')">CABcDE</button>
+      </div>
+    </div>
+    <div class="phase-toggle">
+      <button class="phase-btn active" data-phase="alla" onclick="setPhase('alla', this)">Alla faser</button>
+      <button class="phase-btn" data-phase="cuf" onclick="setPhase('cuf', this)">CUF</button>
+      <button class="phase-btn" data-phase="tfc" onclick="setPhase('tfc', this)">TFC</button>
+      <button class="phase-btn" data-phase="tacevac" onclick="setPhase('tacevac', this)">TACEVAC</button>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="scroll-area">
+    <div id="phasePanel" class="phase-panel" style="display:none;"></div>
+    <div class="march-grid" id="marchGrid">
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(192,57,43,0.15);color:#ff8a7a;">M</div>
+          <div class="march-card-text">
+            <h3>Massive Hemorrhage</h3>
+            <p>Kontrollera livshotande blödning</p>
+          </div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Blood sweep – känn snabbt av hela kroppen efter dold blödning</li>
+              <li><span class="step-num">→</span>Titta efter pulserande/kraftig blödning, blodgenomdränkta kläder</li>
+              <li><span class="step-num">→</span>Kontrollera distalstatus på drabbad extremitet</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Identifiera och kontrollera alla blödningskällor</li>
+              <li><span class="step-num">2</span>Extremitetsblödning → Tourniquet 5–7 cm proximalt om såret</li>
+              <li><span class="step-num">3</span>Dra tills blödning upphör OCH distal puls försvinner</li>
+              <li><span class="step-num">4</span>Notera tid med Sharpie på TQ eller hud</li>
+              <li><span class="step-num">5</span>Junctionala blödningar → Wound packing med Combat Gauze, 3 min direkttryck</li>
+            </ul>
+            <div class="warn"><strong>⚠ ALDRIG I CUF</strong>TQ appliceras under eld. Allt annat väntar till TFC.</div>
+            <div class="info"><strong>✓ CoTCCC</strong>CAT eller SOFTT-W är rekommenderade tourniquets. Ta ALDRIG bort TQ i fält utan kirurg.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(212,130,26,0.15);color:#f0a842;">A</div>
+          <div class="march-card-text"><h3>Airway</h3><p>Säkra och håll fri luftväg</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Fri, ofri eller hotad luftväg?</li>
+              <li><span class="step-num">→</span>Se, lyssna, känn efter luftflöde</li>
+              <li><span class="step-num">→</span>Inspektera munhålan (blod, kräk, främmande föremål, tänder)</li>
+              <li><span class="step-num">→</span>Svullnad eller blödning på hals? Stridor/biljud?</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Medvetslös men andas → Recovery position (sidoläge)</li>
+              <li><span class="step-num">2</span>Obstruktionsrisk → NPA 28Fr (lubricate, in i näsborre)</li>
+              <li><span class="step-num">3</span>Obstruktion kvarstår → Kirurgisk luftväg (bougie-assisterad crikotomi)</li>
+            </ul>
+            <div class="info"><strong>✓ CRIKOTOMI – STEG</strong>Identifiera krikotyreoideamembranet → horisontellt snitt → bougie in → 6.0 ETT över bougie → blåsa upp cuff → bekräfta med kapnografi</div>
+            <div class="warn"><strong>⚠ ALDRIG I CUF</strong>Luftvägsmanöver i CUF-fasen är livsfarliga för mediken. Vänta till TFC.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(143,181,58,0.12);color:var(--accent);">R</div>
+          <div class="march-card-text"><h3>Respiration</h3><p>Hantera thoraxskador och andning</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Räkna till 1–10 på ett andetag – bedöm andningsarbete</li>
+              <li><span class="step-num">→</span>Andningsfrekvens (RR), symmetriska andningsrörelser?</li>
+              <li><span class="step-num">→</span>Exponera och inspektera bröstkorg, sidor, armhålor och rygg</li>
+              <li><span class="step-num">→</span>Penetrerande skada? Thoraxstabilitet/fraktur?</li>
+              <li><span class="step-num">→</span>Auskultera (lyssna) – andningsljud bilateralt?</li>
+              <li><span class="step-num">→</span>Palpera och perkutera bröstkorgen</li>
+              <li><span class="step-num">→</span>Mät SaO2 (pulsoximeter), ETCO2 om tillgängligt</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Alla penetrerande toraxsår → Chest seal (HyFin Vent eller HALO)</li>
+              <li><span class="step-num">2</span>Ingång OCH utgång → Två seals</li>
+              <li><span class="step-num">3</span>Misstänkt tension-PTX → Needle decompression 14ga, 4–5:e ICS, AAL</li>
+              <li><span class="step-num">4</span>Alternativt: 2:a ICS, MCL (midklavikulärlinjen)</li>
+              <li><span class="step-num">5</span>Kvarstående tension → Fingerthorakostomi</li>
+            </ul>
+            <div class="info"><strong>✓ AAL FÖREDRAGET</strong>CoTCCC föredrar AAL (4–5 ICS) framför klassisk MCL (2 ICS) – säkrare anatomi, lägre risk att missa.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(74,114,196,0.15);color:#86abec;">C</div>
+          <div class="march-card-text"><h3>Circulation</h3><p>Chockbehandling och IV/IO</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Kontrollera tidigare lagda förband/TQ – håller de?</li>
+              <li><span class="step-num">→</span>Puls: radialis, femoralis, carotis (frekvens, regelbundenhet, lokalisation)</li>
+              <li><span class="step-num">→</span>Bedöm huden: färg, temperatur, fuktighet, kapillär återfyllnad</li>
+              <li><span class="step-num">→</span>Pulsfrekvens (PR) och blodtryck (BP) om möjligt</li>
+              <li><span class="step-num">→</span>Palpera bröst, buk, bäcken, rörben efter skada/instabilitet</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Chock? → Svag/frånvarande radialpuls, förändrat medvetande</li>
+              <li><span class="step-num">2</span>IV/IO-access – IO om IV misslyckas (EZ-IO, proximal tibia)</li>
+              <li><span class="step-num">3</span>TXA 1g IV/IO inom 3h från skada (helst &lt;1h)</li>
+              <li><span class="step-num">4</span>Vätskor: Whole Blood → Plasma/RBC → HEXTEND 500ml</li>
+              <li><span class="step-num">5</span>Mål: systoliskt 80–90 mmHg (palpabel radialpuls)</li>
+              <li><span class="step-num">6</span>TBI: mål systoliskt ≥90 mmHg</li>
+            </ul>
+            <div class="warn"><strong>⚠ TXA TIDSGRÄNS</strong>Efter 3 timmar från skada kan TXA öka mortalitet – GE EJ om &gt;3h förflutit.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(124,92,191,0.15);color:#b09ee0;">H</div>
+          <div class="march-card-text"><h3>Hypothermia / Head</h3><p>Hypotermi + hjärnskada</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Mät/uppskatta kroppstemperatur, känn på hud</li>
+              <li><span class="step-num">→</span>Bedöm exponering: markkyla, vind, nederbörd, våta kläder</li>
+              <li><span class="step-num">→</span>HEAD: medvetandegrad (ACVPU), pupiller (PEARRL – storlek/ljusreaktion)</li>
+              <li><span class="step-num">→</span>Kontrollera huvud, ögon, öron. Neurologstatus (grovkraft/känsel)</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Avlägsna våta kläder – ersätt med torra</li>
+              <li><span class="step-num">2</span>HPMK-filt (Heat Preventive Management Kit) – kapa inte isolering</li>
+              <li><span class="step-num">3</span>Isolera från marken (kall mark kyler snabbt)</li>
+              <li><span class="step-num">4</span>TBI misstanke → höjd överkropp 30°, SpO2 ≥92%, systoliskt ≥90</li>
+            </ul>
+            <div class="info"><strong>✓ LETHAL TRIAD</strong>Hypotermi + acidos + koagulopati = dödsrisk. Börja hypotermi-prevention tidigt – innan det är ett problem.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(42,138,122,0.15);color:#4ecdc4;">P</div>
+          <div class="march-card-text"><h3>Pain</h3><p>Smärtlindring i fält</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Mild: Meloxicam 15mg PO + Acetaminophen 1000mg PO</li>
+              <li><span class="step-num">2</span>Måttlig: OTFC 800mcg buccalt</li>
+              <li><span class="step-num">3</span>Svår/chock: Ketamin 50mg IM eller 20mg långsam IV</li>
+              <li><span class="step-num">4</span>Morfin 5mg IV q10min – försiktighet vid chock</li>
+            </ul>
+            <div class="warn"><strong>⚠ KETAMIN</strong>Avväpna soldat som ges ketamin. Monitorera luftväg. Dokumentera på DD1380.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(212,130,26,0.12);color:#f0a842;">A</div>
+          <div class="march-card-text"><h3>Antibiotics</h3><p>Alla penetrerande skador</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Kan ta PO: Moxifloxacin 400mg PO</li>
+              <li><span class="step-num">2</span>Kan EJ ta PO / svår skada: Ertapenem 1g IV/IM</li>
+              <li><span class="step-num">3</span>Alternativ: Cefoxitin 2g IV</li>
+            </ul>
+            <div class="info"><strong>✓ GE TIDIGT</strong>Antibiotika vid alla penetrerande skador och invasiva procedurer – minska infektionsrisken i fält.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(143,181,58,0.1);color:var(--accent);">W</div>
+          <div class="march-card-text"><h3>Wounds</h3><p>Förband och sårvård</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Head-to-toe: undersök hela kroppen systematiskt</li>
+              <li><span class="step-num">→</span>Leta sår, blödningar, blåmärken – kontrollera ingång och utgång</li>
+              <li><span class="step-num">→</span>Bedöm stabilitet/fraktur och symmetri</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Förband på ALLA sår – kontrollera ingång och utgång</li>
+              <li><span class="step-num">2</span>Penetrerande bukhåla → täck med fuktig, steril duk</li>
+              <li><span class="step-num">3</span>Penetrerande öga → rigid ögonkupa (INTE trycksförband)</li>
+              <li><span class="step-num">4</span>Brännskador → torr steril duk + hypotermi-prevention</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(74,114,196,0.12);color:#86abec;">S</div>
+          <div class="march-card-text"><h3>Splinting</h3><p>Frakturstabilisering</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Palpera rörben och leder efter felställning/instabilitet/krepitationer</li>
+              <li><span class="step-num">→</span>Kontrollera distalstatus (puls, känsel, motorik) före åtgärd</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Stabilisera alla misstänkta frakturer</li>
+              <li><span class="step-num">2</span>Kontrollera distal puls FÖRE och EFTER skenning</li>
+              <li><span class="step-num">3</span>SAM-skena eller improviserad skena med naturmaterial</li>
+              <li><span class="step-num">4</span>Pelvis-fraktur → pelvic binder (eller improviserad)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="march-grid" id="cabGrid" style="display:none;">
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(212,73,58,0.15);color:#ff8a7a;">c</div>
+          <div class="march-card-text">
+            <h3>Catastrophic bleeding</h3>
+            <p>Katastrofal blödning först</p>
+          </div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Snabb blood sweep – känn av kroppen efter dold blödning</li>
+              <li><span class="step-num">→</span>Titta efter pulserande/kraftig yttre blödning</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Identifiera och stoppa livshotande yttre blödning omedelbart</li>
+              <li><span class="step-num">2</span>Extremitet → tourniquet 5–7 cm proximalt om såret</li>
+              <li><span class="step-num">3</span>Junctionalt → wound packing med hemostatiskt förband, 3 min tryck</li>
+              <li><span class="step-num">4</span>Notera tid på TQ</li>
+            </ul>
+            <div class="info"><strong>✓ "c" FÖRST</strong>Lilla c:et före ABCDE markerar att katastrofal blödning hanteras innan luftväg – samma princip som M i MARCH.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(224,147,40,0.15);color:#f0a842;">A</div>
+          <div class="march-card-text"><h3>Airway</h3><p>Luftväg + halsrygg</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Bedöm fri luftväg – titta, lyssna, känn</li>
+              <li><span class="step-num">→</span>Inspektera munhåla, lyssna efter stridor/biljud</li>
+              <li><span class="step-num">→</span>Svullnad/blödning på hals?</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Medvetslös, andas → stabilt sidoläge eller NPA 28Fr</li>
+              <li><span class="step-num">2</span>Obstruktion kvarstår → kirurgisk luftväg (crikotomi)</li>
+              <li><span class="step-num">3</span>Överväg halsryggsskydd vid trubbigt våld (ej rutinmässigt vid penetrerande)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(164,204,74,0.12);color:var(--accent);">B</div>
+          <div class="march-card-text"><h3>Breathing</h3><p>Andning och ventilation</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Räkna andningsfrekvens, bedöm andningsarbete</li>
+              <li><span class="step-num">→</span>Exponera bröstkorg – inspektera sidor, armhålor, rygg</li>
+              <li><span class="step-num">→</span>Symmetriska andningsrörelser? Penetrerande skada?</li>
+              <li><span class="step-num">→</span>Auskultera (andningsljud bilateralt), palpera, perkutera</li>
+              <li><span class="step-num">→</span>SpO2-mätning</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Penetrerande toraxsår → chest seal (ventilerad)</li>
+              <li><span class="step-num">2</span>Misstänkt tension-PTX → needle decompression 14ga, 4–5:e ICS AAL</li>
+              <li><span class="step-num">3</span>Ge syrgas vid behov (mål ≥92% vid TBI)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(93,133,214,0.15);color:#86abec;">C</div>
+          <div class="march-card-text"><h3>Circulation</h3><p>Cirkulation och chock</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Bedöm chock: radialpuls, kapillär återfyllnad, hudfärg, medvetande</li>
+              <li><span class="step-num">→</span>Kontrollera tidigare förband/TQ</li>
+              <li><span class="step-num">→</span>Palpera bröst, buk, bäcken, rörben efter blödningskällor</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>IV/IO-access – IO om IV misslyckas</li>
+              <li><span class="step-num">2</span>TXA 1g IV/IO inom 3h (helst &lt;1h)</li>
+              <li><span class="step-num">3</span>Vätskor: helblod → plasma/RBC → HEXTEND. Mål systoliskt 80–90 mmHg</li>
+              <li><span class="step-num">4</span>Pelvic binder vid misstänkt bäckenfraktur</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(144,112,212,0.15);color:#b09ee0;">D</div>
+          <div class="march-card-text"><h3>Disability</h3><p>Neurologi / medvetande</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Bedöm medvetande: ACVPU eller GCS</li>
+              <li><span class="step-num">→</span>Pupillreaktion – storlek, symmetri, ljusreaktion</li>
+              <li><span class="step-num">→</span>Kontrollera grovkraft/rörlighet i extremiteter</li>
+              <li><span class="step-num">→</span>Tecken på herniering? (asymmetriska pupiller, posturering)</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Misstänkt TBI → systoliskt ≥90 mmHg, SpO2 ≥92%, höjd överkropp 30°</li>
+              <li><span class="step-num">2</span>Tecken på herniering → hyperton koksalt</li>
+            </ul>
+            <div class="info"><strong>✓ HEMORAGISK CHOCK FÖRST</strong>Vid samtidig TBI och chock prioriteras alltid chockbehandlingen, men med högre målblodtryck (≥90 mmHg).</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="march-card" onclick="toggleMarch(this)">
+        <div class="march-card-header">
+          <div class="march-letter" style="background:rgba(52,160,142,0.15);color:#4ecdc4;">E</div>
+          <div class="march-card-text"><h3>Exposure / Environment</h3><p>Helkroppsundersökning + hypotermi</p></div>
+          <span style="color:var(--muted);font-size:14px;">▾</span>
+        </div>
+        <div class="march-expand">
+          <div class="march-expand-inner">
+            <div class="sub-label">Undersökning</div>
+            <ul class="step-list">
+              <li><span class="step-num">→</span>Exponera och undersök hela kroppen – glöm inte rygg, axiller, ljumskar</li>
+              <li><span class="step-num">→</span>Leta dolda sår, ingång/utgång</li>
+              <li><span class="step-num">→</span>Mät/uppskatta kroppstemperatur</li>
+            </ul>
+            <div class="sub-label">Åtgärd</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span>Förband på alla sår</li>
+              <li><span class="step-num">2</span>Hypotermiprevention: avlägsna våta kläder, HPMK-filt, isolera från mark</li>
+              <li><span class="step-num">3</span>Skena frakturer, kontrollera distal puls före/efter</li>
+            </ul>
+            <div class="warn"><strong>⚠ LETHAL TRIAD</strong>Exponera för undersökning men minimera tiden – hypotermi + acidos + koagulopati ökar dödligheten. Täck patienten igen snabbt.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN: SCENARION ===== -->
+<div class="screen" id="screen-scenario">
+  <div class="page-header">
+    <h1>Scenarion</h1>
+    <p>Färdiga övningsfall med bakgrund, ATMIST och facit. Tryck på facit för att fälla ut det.</p>
+  </div>
+  <div class="divider"></div>
+  <div class="scroll-area">
+    <div class="chip-wrap" id="scenFilter" style="margin-bottom:14px;">
+      <div class="chip sel" data-sc="ALLA" onclick="filterScen(this)">Alla</div>
+      <div class="chip" data-sc="CUF" onclick="filterScen(this)">CUF</div>
+      <div class="chip" data-sc="TFC" onclick="filterScen(this)">TFC</div>
+      <div class="chip" data-sc="MASCAL" onclick="filterScen(this)">MASCAL</div>
+    </div>
+    <div id="scenList"></div>
+  </div>
+</div>
+
+<!-- ===== SCREEN: SKILLSTATIONER ===== -->
+<div class="screen" id="screen-skills">
+  <div class="page-header">
+    <h1>Skillstationer</h1>
+    <p>Praktiska moment med tidsättning för övningsplanering.</p>
+  </div>
+  <div class="divider"></div>
+  <div class="scroll-area">
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">🔥</div>
+        <h3>Care Under Fire (CUF) – åtgärder</h3>
+        <span class="skill-time" style="color:#ff8a7a;background:rgba(192,57,43,0.1);border-color:rgba(192,57,43,0.25);">HET ZON</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <div class="scenario-situation" style="margin-top:12px;">Fas 1 av TCCC. Pågående eldhot. Målet är att vinna eldstriden och stoppa katastrofal blödning – inget annat. Du gör ingen nytta om du själv blir träffad.</div>
+
+        <div class="scenario-label">Prioritetsordning</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Besvara eld och ta skydd</li>
+          <li><span class="step-num">2</span>Beordra/förvänta att skadad fortsätter strida om möjligt</li>
+          <li><span class="step-num">3</span>Beordra skadad att ta skydd och göra egenvård om förmögen</li>
+          <li><span class="step-num">4</span>Förhindra ytterligare skador på den skadade</li>
+          <li><span class="step-num">5</span>Stoppa livshotande yttre blödning – tourniquet HIGH &amp; TIGHT över uniformen</li>
+          <li><span class="step-num">6</span>Dra/flytta skadad till skydd när taktiskt möjligt</li>
+        </ul>
+
+        <div class="scenario-label" style="margin-top:14px;">Tourniquet i CUF</div>
+        <ul class="step-list">
+          <li><span class="step-num">→</span>Sätt så proximalt som möjligt ("high &amp; tight") över uniformen</li>
+          <li><span class="step-num">→</span>Dra tills blödningen upphör</li>
+          <li><span class="step-num">→</span>Exakt sårplats och repositionering hanteras senare i TFC</li>
+          <li><span class="step-num">→</span>Använd CoTCCC-rekommenderad TQ (CAT / SOFTT-W)</li>
+        </ul>
+
+        <div class="scenario-label" style="margin-top:14px;">Gör INTE i CUF</div>
+        <ul class="step-list">
+          <li><span class="step-num">✗</span>Luftvägshantering – skjuts upp till TFC</li>
+          <li><span class="step-num">✗</span>Wound packing / tryckförband (ta TQ direkt)</li>
+          <li><span class="step-num">✗</span>IV/IO-access</li>
+          <li><span class="step-num">✗</span>Fullständig undersökning / klä av</li>
+          <li><span class="step-num">✗</span>HLR vid penetrerande/blast-trauma utan livstecken</li>
+        </ul>
+
+        <div class="warn"><strong>⚠ ELDDISCIPLIN FÖRST</strong>Den bästa medicinen i CUF är överlägsen eldkraft. Suppression av hotet räddar fler liv än enskild sjukvård i het zon.</div>
+
+        <div class="info"><strong>✓ EGENVÅRD</strong>Uppmuntra skadad att lägga egen TQ om förmögen – det frigör dig att fortsätta strida och minskar tiden du är exponerad.</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">🟧</div>
+        <h3>Tactical Field Care (TFC) – åtgärder</h3>
+        <span class="skill-time" style="color:#f0a842;background:rgba(212,130,26,0.1);border-color:rgba(212,130,26,0.25);">VARM ZON</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <div class="scenario-situation" style="margin-top:12px;">Fas 2 av TCCC. Hotet är reducerat/kontrollerat. Nu finns tid för systematisk bedömning och behandling enligt MARCH-PAWS (eller CABcDE).</div>
+        <div class="scenario-label">Inledande</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Etablera säkerhet/perimeter, bibehåll taktisk lägesbild</li>
+          <li><span class="step-num">2</span>Avväpna och säkra skadade med förändrat medvetande</li>
+          <li><span class="step-num">3</span>Triagera vid flera skadade</li>
+        </ul>
+        <div class="scenario-label" style="margin-top:14px;">Genomförande – MARCH-PAWS</div>
+        <ul class="step-list">
+          <li><span class="step-num">M</span>Återkontrollera blödning, omvärdera TQ, wound packing/tryckförband</li>
+          <li><span class="step-num">A</span>Luftväg: sidoläge → NPA → kirurgisk luftväg vb.</li>
+          <li><span class="step-num">R</span>Thorax: chest seal, nåldekompression vid tension-PTX</li>
+          <li><span class="step-num">C</span>IV/IO, TXA &lt;3h, hypotensiv resuscitation, bäckenbinder</li>
+          <li><span class="step-num">H</span>Hypotermiprevention + TBI-hänsyn</li>
+          <li><span class="step-num">P</span>Smärtlindring enligt trappa</li>
+          <li><span class="step-num">A</span>Antibiotika vid penetrerande skador</li>
+          <li><span class="step-num">W</span>Förband på alla sår</li>
+          <li><span class="step-num">S</span>Skena frakturer, kontrollera distalstatus</li>
+        </ul>
+        <div class="scenario-label" style="margin-top:14px;">Före avtransport (SCCC)</div>
+        <ul class="step-list">
+          <li><span class="step-num">→</span>Dokumentera tid på TQ</li>
+          <li><span class="step-num">→</span>Avlägsna ammunition &amp; sprängeffekter, patron ur</li>
+          <li><span class="step-num">→</span>Skriv AT-MIST, fäst DD1380/skadekort till patienten</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">🟩</div>
+        <h3>TACEVAC Care – åtgärder</h3>
+        <span class="skill-time" style="color:var(--accent);background:rgba(164,204,74,0.1);border-color:rgba(164,204,74,0.25);">KALL ZON</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <div class="scenario-situation" style="margin-top:12px;">Fas 3. Under evakuering (CASEVAC/MEDEVAC). Mer utrustning och tid tillgänglig. Repetera MARCH-PAWS och förbered överlämning.</div>
+        <div class="scenario-label">Åtgärder</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Överlämning från markstyrka: stabil/instabil, skador, åtgärder</li>
+          <li><span class="step-num">2</span>Säkra skadad på bår/plattform enligt rutin</li>
+          <li><span class="step-num">3</span>Omvärdera alla skador och tidigare åtgärder (MARCH-PAWS om)</li>
+          <li><span class="step-num">4</span>Utökat: monitor, syrgas vid behov, endotrakeal intubation om utbildad</li>
+          <li><span class="step-num">5</span>Fortsatt hypotermiprevention, smärtlindring, vätska</li>
+          <li><span class="step-num">6</span>HLR kan övervägas här om ej uppenbart dödliga skador + kort till kirurgi</li>
+        </ul>
+        <div class="scenario-label" style="margin-top:14px;">Överlämning till nästa vårdnivå</div>
+        <ul class="step-list">
+          <li><span class="step-num">→</span>AT-MIST: skademekanism, skador, vitalparametrar, given behandling</li>
+          <li><span class="step-num">→</span>Dokumentation följer med patienten</li>
+        </ul>
+        <div class="info"><strong>✓ TRaPS</strong>Vid CBRN: TRaPS 1 och 2 i kall zon, därefter avklädning och ev. sanering. Registrera debuttid på symtom i MIST.</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">📻</div>
+        <h3>9-liner MEDEVAC + AT-MIST</h3>
+        <span class="skill-time">RAPPORT</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <div class="scenario-label" style="margin-top:12px;">9-Line MEDEVAC</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Position för upphämtning (MGRS/koordinater)</li>
+          <li><span class="step-num">2</span>Radiofrekvens och anropssignal</li>
+          <li><span class="step-num">3</span>Antal skadade per prioritet (A/B/C/D)</li>
+          <li><span class="step-num">4</span>Specialutrustning (hoist, bår, ventilator)</li>
+          <li><span class="step-num">5</span>Antal skadade (L = bår / A = gående)</li>
+          <li><span class="step-num">6</span>Säkerhet på platsen (N = ingen fiende / P = fiende, var försiktig)</li>
+          <li><span class="step-num">7</span>Markering av upphämtningsplats (rök, ljus, panel)</li>
+          <li><span class="step-num">8</span>Skadades nationalitet/status</li>
+          <li><span class="step-num">9</span>CBRN-kontaminering / terrängbeskrivning</li>
+        </ul>
+        <div class="scenario-label" style="margin-top:14px;">AT-MIST (överlämning)</div>
+        <ul class="step-list">
+          <li><span class="step-num">A</span>Age/kön – ålder och kön</li>
+          <li><span class="step-num">T</span>Time – tid för skada</li>
+          <li><span class="step-num">M</span>Mechanism – skademekanism</li>
+          <li><span class="step-num">I</span>Injuries – skador, anatomiskt</li>
+          <li><span class="step-num">S</span>Signs – vitalparametrar (puls, AF, SpO2, BT, ACVPU)</li>
+          <li><span class="step-num">T</span>Treatment – utförda åtgärder + tider</li>
+        </ul>
+        <div class="info"><strong>✓ TÄNK–TRYCK–TALA</strong>Formulera hela rapporten i huvudet först, tryck sedan sändaknapp och tala lugnt och tydligt.</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">☣️</div>
+        <h3>CBRN – symtom & antidoter</h3>
+        <span class="skill-time" style="color:#86abec;background:rgba(74,114,196,0.1);border-color:rgba(74,114,196,0.25);">CBRN</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <div class="scenario-label" style="margin-top:12px;">Nervgas – SLUDGE/DUMBELS</div>
+        <ul class="step-list">
+          <li><span class="step-num">→</span>Salivation, Lakrimation (tårar), Urinering, Defekation, GI-besvär, Emesis (kräkning)</li>
+          <li><span class="step-num">→</span>Mios (knappnålspupiller), bronkorré, kramper, andningssvikt</li>
+        </ul>
+        <div class="scenario-label" style="margin-top:14px;">Behandling nervgas</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Egenskydd FÖRST – mask och skyddsdräkt, sanera</li>
+          <li><span class="step-num">2</span>Autoinjektor: atropin + oxim (t.ex. obidoxim/pralidoxim)</li>
+          <li><span class="step-num">3</span>Upprepa atropin tills sekret/bronkorré minskar</li>
+          <li><span class="step-num">4</span>Kramper: bensodiazepin (diazepam/midazolam)</li>
+          <li><span class="step-num">5</span>Understöd andning, syrgas</li>
+        </ul>
+        <div class="scenario-label" style="margin-top:14px;">Andra agens (kort)</div>
+        <ul class="step-list">
+          <li><span class="step-num">→</span>Blåsgas (senapsgas): fördröjda blåsor, sanera tidigt, symptomatisk vård</li>
+          <li><span class="step-num">→</span>Blodagens (cyanid): hydroxokobalamin, syrgas</li>
+          <li><span class="step-num">→</span>Kvävande (fosgen/klor): vila, syrgas, övervaka för fördröjt lungödem</li>
+          <li><span class="step-num">→</span>Radiologisk: avstånd–tid–avskärmning, sanera, behandla trauma först</li>
+        </ul>
+        <div class="warn"><strong>⚠ EGENSKYDD FÖRST</strong>Bli inte nästa offer. Mask och skydd före all vård. Sanera innan du tar in skadad i ren zon.</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">🩹</div>
+        <h3>Tourniquet – korrekt applicering</h3>
+        <span class="skill-time">5 MIN</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <div class="scenario-label">Genomförande</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Identifiera blödningskälla, exponera extremitet</li>
+          <li><span class="step-num">2</span>Applicera CAT 5–7 cm proximalt (HIGH &amp; TIGHT i CUF)</li>
+          <li><span class="step-num">3</span>Dra åt windlass tills blödning upphör + distal puls försvinner</li>
+          <li><span class="step-num">4</span>Lås windlass, säkra med velcro</li>
+          <li><span class="step-num">5</span>Notera tid med Sharpie</li>
+        </ul>
+        <div class="scenario-label" style="margin-top:12px;">Instruktörskontroll</div>
+        <ul class="step-list">
+          <li><span class="step-num">✓</span>Korrekt placering – inte direkt på sår</li>
+          <li><span class="step-num">✓</span>Tillräckligt åtdragen – distal puls frånvarande</li>
+          <li><span class="step-num">✓</span>Tid noterad</li>
+          <li><span class="step-num">✓</span>Klar verbal rapport: "TQ applicerad 14:35"</li>
+        </ul>
+        <div class="info"><strong>✓ CMC-NIVÅ</strong>Deltagaren ska klara applicering under 30 sekunder med simulerat stress (ögon stängda, andra handen hindrad).</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">🔄</div>
+        <h3>TQ-konvertering & repositionering</h3>
+        <span class="skill-time">10 MIN</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <div class="scenario-label">Konvertering – byt TQ mot förband</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Exponera och inspektera såret innan konvertering</li>
+          <li><span class="step-num">2</span>Lägg hemostatiskt förband / trycksförband på blödningskällan</li>
+          <li><span class="step-num">3</span>Lossa TQ LÅNGSAMT – observera för blödning</li>
+          <li><span class="step-num">4</span>Lämna TQ kvar löst på plats (kan dras åt igen vid behov)</li>
+          <li><span class="step-num">5</span>Reassess kontinuerligt – läcker det igenom? Dra åt TQ igen</li>
+        </ul>
+
+        <div class="scenario-label" style="margin-top:14px;">Indikationer för konvertering</div>
+        <ul class="step-list">
+          <li><span class="step-num">✓</span>Patienten är INTE i chock</li>
+          <li><span class="step-num">✓</span>Blödningen kan kontrolleras med andra medel</li>
+          <li><span class="step-num">✓</span>Såret kan monitoreras kontinuerligt</li>
+          <li><span class="step-num">✓</span>TQ används EJ vid traumatisk amputation</li>
+        </ul>
+
+        <div class="scenario-label" style="margin-top:14px;">Kontraindikationer – konvertera EJ</div>
+        <ul class="step-list">
+          <li><span class="step-num">✗</span>Traumatisk amputation</li>
+          <li><span class="step-num">✗</span>Patient i chock</li>
+          <li><span class="step-num">✗</span>TQ har suttit &gt;6 timmar</li>
+          <li><span class="step-num">✗</span>Kan ej monitorera såret (under transport/taktiskt omöjligt)</li>
+          <li><span class="step-num">✗</span>Kort tid till definitiv vård (lämna TQ kvar)</li>
+        </ul>
+
+        <div class="scenario-label" style="margin-top:14px;">Repositionering – TQ över uniform → mot hud</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Gäller TQ applicerad "high &amp; tight" över uniform i CUF</li>
+          <li><span class="step-num">2</span>Applicera en NY TQ direkt mot huden, 5–7 cm ovanför såret</li>
+          <li><span class="step-num">3</span>Dra åt den nya tills blödning stoppad + distal puls borta</li>
+          <li><span class="step-num">4</span>Lossa sedan den första (proximala) TQ:n</li>
+          <li><span class="step-num">5</span>Ingen amputation → kontrollera distal puls; pulsen ska vara borta</li>
+          <li><span class="step-num">6</span>Notera tid för både applicering, reposition och ev. konvertering på DD1380</li>
+        </ul>
+
+        <div class="warn"><strong>⚠ TIDSGRÄNSER (CoTCCC)</strong>Sträva efter konvertering inom 2 timmar om blödning kan kontrolleras på annat sätt. Ta ALDRIG bort en TQ som suttit &gt;6 timmar utan noggrann monitorering och labbkapacitet.</div>
+
+        <div class="info"><strong>✓ ASM/CLS-BEGRÄNSNING</strong>TCCC ASM/CLS-personal ska INTE försöka konvertera TQ efter 2 timmar utan order från CMC/CPP eller annan avancerad medicinsk personal. Utan medicinsk översyn: behåll TQ och fortsätt monitorera tills högre vårdnivå nås.</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">🩺</div>
+        <h3>Wound Packing – Combat Gauze</h3>
+        <span class="skill-time">8 MIN</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Packa gasen direkt mot blödningskällan – inte ovanpå</li>
+          <li><span class="step-num">2</span>Fyll hela sårkaviteten tätt med gauzen</li>
+          <li><span class="step-num">3</span>Direkttryck med flat hand – minimum 3 minuter oavbrutet</li>
+          <li><span class="step-num">4</span>Avsluta med trycksförband (israelisk bandage eller elastisk binda)</li>
+          <li><span class="step-num">5</span>Reassess – läcker det igenom?</li>
+        </ul>
+        <div class="warn"><strong>⚠ VANLIGA FEL</strong>Packa inte ytligt – gauzen måste nå blödningskällan · Otillräckligt tryck · Tar bort handen för att kolla för tidigt</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">🫁</div>
+        <h3>Chest Seal – applicering</h3>
+        <span class="skill-time">5 MIN</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Exponera bröstkorg – torka av hud (blod/svett påverkar vidhäftning)</li>
+          <li><span class="step-num">2</span>HyFin Vent eller HALO – ventilerad föredrages</li>
+          <li><span class="step-num">3</span>Centrera över såret, tryck fast från mitten utåt</li>
+          <li><span class="step-num">4</span>Kontrollera ingångs- OCH utgångssår – varje sår = en seal</li>
+          <li><span class="step-num">5</span>Monitorera för tension-PTX: burpa seal om andningsstress ökar</li>
+        </ul>
+        <div class="info"><strong>✓ VENTILERAD VS ICKE-VENTILERAD</strong>Ventilerad låter luft ut vid utandning – lägre risk för tension. Om ej tillgänglig: non-vented men monitorera noga.</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">💉</div>
+        <h3>Needle Decompression</h3>
+        <span class="skill-time">5 MIN</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Bekräfta indikation: frånvarande andningsljud + hypotension/hypoxia</li>
+          <li><span class="step-num">2</span>Identifiera site: 4–5:e ICS, AAL (armhålans främre linje)</li>
+          <li><span class="step-num">3</span>14ga nål, minimum 8 cm (3.25 inch)</li>
+          <li><span class="step-num">4</span>Perpendikulärt in JUST OVAN nedre revbenskant (undvik nerver/kärl)</li>
+          <li><span class="step-num">5</span>Håll in 5–10 sekunder, lyssna på luftflöde</li>
+          <li><span class="step-num">6</span>Dra ut nålen, lämna katetern, fäst med tejp</li>
+          <li><span class="step-num">7</span>Reassess kontinuerligt</li>
+        </ul>
+        <div class="warn"><strong>⚠ MISSLYCKAD NDC</strong>Om ingen förbättring: försök andra sidan, eller MCL alternativt. Gå vidare till fingerthorakostomi om utbildad.</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">🪖</div>
+        <h3>NPA – Nasopharyngeal Airway</h3>
+        <span class="skill-time">3 MIN</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Storlek 28Fr standard vuxen (mät: nässpets till örsnibben)</li>
+          <li><span class="step-num">2</span>Smörj med vattenbaserat glidmedel</li>
+          <li><span class="step-num">3</span>Inserera i höger näsborre med bevel mot septum</li>
+          <li><span class="step-num">4</span>Rotera lätt under framförande – aldrig tvinga</li>
+          <li><span class="step-num">5</span>Säkra flanssidan mot näsan – kvar till medvetandet återvänder</li>
+        </ul>
+        <div class="info"><strong>✓ KONTRAINDIKATION</strong>Misstänkt basalt skallfraktur (blod/liquor från näsa/öra) – gå till kirurgisk luftväg direkt.</div>
+      </div>
+    </div>
+
+    <div class="skill-card">
+      <div class="skill-header" onclick="toggleSkill(this)">
+        <div style="font-size:20px;">📋</div>
+        <h3>TCCC Casualty Card DD1380</h3>
+        <span class="skill-time">5 MIN</span>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="skill-body">
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Namn, rang, personnummer, datum/tid</li>
+          <li><span class="step-num">2</span>Skademekanism (GSW, blast, fall etc.)</li>
+          <li><span class="step-num">3</span>Alla skador – anatomisk plats</li>
+          <li><span class="step-num">4</span>TQ-tid (kritiskt – skriv exakt klockslag)</li>
+          <li><span class="step-num">5</span>Alla läkemedel: namn, dos, tid, route</li>
+          <li><span class="step-num">6</span>Vitalparametrar och trend</li>
+          <li><span class="step-num">7</span>Säkra kortet till patienten – följer med till nästa vårdnivå</li>
+        </ul>
+        <div class="info"><strong>✓ CMC-NIVÅ</strong>Ifyllnad ska kunna ske under 2 minuter med handskar på och stress-miljö simulerad.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== SCREEN: LÄKEMEDEL ===== -->
+<div class="screen" id="screen-drugs">
+  <div class="page-header">
+    <h1>Läkemedel</h1>
+    <p>CoTCCC-godkänd farmakologi för Combat Medic CMC-nivå.</p>
+  </div>
+  <div class="divider"></div>
+  <div class="scroll-area">
+
+    <div class="drug-card">
+      <div class="drug-name">Tranexaminsyra (TXA)</div>
+      <div class="drug-class">ANTIFIBRINOLYTIKUM</div>
+      <div class="drug-row"><span class="drug-key">Indikation</span><span class="drug-val">Hemoragisk chock / hög risk för signifikant blödning</span></div>
+      <div class="drug-row"><span class="drug-key">Dos</span><span class="drug-val">1g IV/IO över 10 min, sedan 1g över 8h</span></div>
+      <div class="drug-row"><span class="drug-key">Tidsgräns</span><span class="drug-val">Inom 3h från skada (helst &lt;1h)</span></div>
+      <div class="drug-row"><span class="drug-key">Route</span><span class="drug-val">IV / IO</span></div>
+      <div class="drug-row"><span class="drug-key">Kontraindikation</span><span class="drug-val">&gt;3h från skada – ökad mortalitet</span></div>
+      <div class="warn" style="margin-top:10px;"><strong>⚠ KRITISK TIDSGRÄNS</strong>TXA efter 3 timmar kan vara dödligt. Om osäker på tid – ge ej.</div>
+    </div>
+
+    <div class="drug-card">
+      <div class="drug-name">Ketamin</div>
+      <div class="drug-class">DISSOCIATIVT ANESTETIKUM / ANALGETIKUM</div>
+      <div class="drug-row"><span class="drug-key">Svår smärta</span><span class="drug-val">50mg IM eller 20mg långsam IV</span></div>
+      <div class="drug-row"><span class="drug-key">Procedursedation</span><span class="drug-val">1–2 mg/kg IV eller 4–5 mg/kg IM</span></div>
+      <div class="drug-row"><span class="drug-key">Route</span><span class="drug-val">IM / IV / IN</span></div>
+      <div class="drug-row"><span class="drug-key">Repeat</span><span class="drug-val">q30 min prn (halvera dosen)</span></div>
+      <div class="drug-row"><span class="drug-key">Endpoint</span><span class="drug-val">Tolerabel smärta eller nystagmus</span></div>
+      <div class="info" style="margin-top:10px;"><strong>✓ FÖREDRAS VID CHOCK</strong>Ketamin håller blodtrycket bättre än morfin. Säkert vid TBI. Avväpna patienten. Monitorera luftväg.</div>
+    </div>
+
+    <div class="drug-card">
+      <div class="drug-name">Morfin</div>
+      <div class="drug-class">OPIOIDANALGETIKUM</div>
+      <div class="drug-row"><span class="drug-key">Dos</span><span class="drug-val">5mg IV, repeat q10 min prn</span></div>
+      <div class="drug-row"><span class="drug-key">Route</span><span class="drug-val">IV / IO / IM</span></div>
+      <div class="drug-row"><span class="drug-key">Max</span><span class="drug-val">Titreras till effekt</span></div>
+      <div class="warn" style="margin-top:10px;"><strong>⚠ FÖRSIKTIGHET</strong>Undvik vid hemoragisk chock – sänker blodtrycket. Monitorera andning noga. Naloxon tillgängligt.</div>
+    </div>
+
+    <div class="drug-card">
+      <div class="drug-name">Moxifloxacin</div>
+      <div class="drug-class">ANTIBIOTIKUM – FLUOROKINOLON</div>
+      <div class="drug-row"><span class="drug-key">Indikation</span><span class="drug-val">Alla penetrerande skador (kan ta PO)</span></div>
+      <div class="drug-row"><span class="drug-key">Dos</span><span class="drug-val">400mg PO en gång dagligen</span></div>
+      <div class="drug-row"><span class="drug-key">Route</span><span class="drug-val">PO</span></div>
+      <div class="info" style="margin-top:10px;"><strong>✓ ALTERNATIV</strong>Om ej kan ta PO: Ertapenem 1g IV/IM. Vid bukhåla/svår skada: Ertapenem föredras.</div>
+    </div>
+
+    <div class="drug-card">
+      <div class="drug-name">Meloxicam + Acetaminophen</div>
+      <div class="drug-class">SMÄRTLINDRING – STEG 1 (ICKE-OPIOID)</div>
+      <div class="drug-row"><span class="drug-key">Meloxicam</span><span class="drug-val">15mg PO en gång dagligen</span></div>
+      <div class="drug-row"><span class="drug-key">Acetaminophen</span><span class="drug-val">1000mg PO var 8:e timme</span></div>
+      <div class="drug-row"><span class="drug-key">Indikation</span><span class="drug-val">Mild–måttlig smärta, mission capable</span></div>
+      <div class="info" style="margin-top:10px;"><strong>✓ CWMP</strong>Combat Wound Medication Pack – TCCC Combat Medic ger alltid steg 1 innan eskalering till opioider/ketamin.</div>
+    </div>
+
+    <div class="drug-card">
+      <div class="drug-name">OTFC – Oral Transmucosal Fentanyl</div>
+      <div class="drug-class">OPIOID – STEG 2</div>
+      <div class="drug-row"><span class="drug-key">Dos</span><span class="drug-val">800mcg buccalt (på kindslemhinnan)</span></div>
+      <div class="drug-row"><span class="drug-key">Route</span><span class="drug-val">Transmucosal (sugs, sväljs ej)</span></div>
+      <div class="drug-row"><span class="drug-key">Indikation</span><span class="drug-val">Måttlig smärta, non-mission capable</span></div>
+      <div class="warn" style="margin-top:10px;"><strong>⚠ MONITORERING</strong>Säkra andningsväg. Kombinera ej med benzodiazepiner. Ha naloxon tillgängligt.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== SCREEN: FICKMINNEN ===== -->
+<div class="screen" id="screen-notes">
+  <div class="page-header">
+    <h1>Fickminnen</h1>
+    <p>Dina egna snabbreferenser – sparas på enheten mellan sessioner.</p>
+  </div>
+  <div class="divider"></div>
+  <div class="scroll-area">
+
+    <div style="margin-bottom:14px;">
+      <input type="text" class="form-select" id="noteSearch" placeholder="🔍 Sök bland fickminnen..." oninput="renderNotes()" style="margin-bottom:10px;">
+      <div class="chip-wrap" id="catFilter">
+        <div class="chip sel" data-cat="ALLA" onclick="filterCat(this)">Alla</div>
+        <div class="chip" data-cat="SJUKVÅRD" onclick="filterCat(this)">Sjukvård</div>
+        <div class="chip" data-cat="LÄKEMEDEL" onclick="filterCat(this)">Läkemedel</div>
+        <div class="chip" data-cat="RAPPORTER" onclick="filterCat(this)">Rapporter</div>
+        <div class="chip" data-cat="SAMBAND" onclick="filterCat(this)">Samband</div>
+        <div class="chip" data-cat="PFC" onclick="filterCat(this)">PFC/PCC</div>
+        <div class="chip" data-cat="CBRN" onclick="filterCat(this)">CBRN</div>
+        <div class="chip" data-cat="HYPOTERMI" onclick="filterCat(this)">Hypotermi/Bränn</div>
+        <div class="chip" data-cat="SRB" onclick="filterCat(this)">SRB</div>
+        <div class="chip" data-cat="HLS" onclick="filterCat(this)">HLS</div>
+        <div class="chip" data-cat="BLÖDNING" onclick="filterCat(this)">Blödning</div>
+        <div class="chip" data-cat="LUFTVÄG" onclick="filterCat(this)">Luftväg</div>
+        <div class="chip" data-cat="ÖVRIGT" onclick="filterCat(this)">Övrigt</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <button class="gen-btn" onclick="openNoteEditor()" style="flex:2;margin-bottom:0;">+ Nytt fickminne</button>
+      <button class="gen-btn" onclick="exportNotes()" style="flex:1;margin-bottom:0;background:var(--card2);border:1px solid var(--border);color:var(--text);" title="Exportera egna fickminnen">⬇ Exportera</button>
+      <button class="gen-btn" onclick="document.getElementById('importFile').click()" style="flex:1;margin-bottom:0;background:var(--card2);border:1px solid var(--border);color:var(--text);" title="Importera fickminnen">⬆ Importera</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none;" onchange="importNotes(event)">
+
+    <div id="notesList"></div>
+
+  </div>
+</div>
+
+<!-- NOTE EDITOR OVERLAY -->
+<div class="chat-overlay" id="noteEditor" onclick="closeNoteBackdrop(event)">
+  <div class="chat-sheet" style="max-height:88vh;">
+    <span class="chat-drag"></span>
+    <div class="chat-sheet-header">
+      <div class="chat-avatar" style="background:var(--amber);">📌</div>
+      <div>
+        <div class="chat-name" id="editorTitle">Nytt fickminne</div>
+        <div class="chat-role">FICKMINNE</div>
+      </div>
+      <button class="close-chat" onclick="closeNoteEditor()">✕</button>
+    </div>
+    <div style="padding:14px 16px;overflow-y:auto;">
+      <div class="form-label">Titel</div>
+      <input type="text" class="form-select" id="noteTitleInput" placeholder="Ex: TQ-konvertering tidsgränser" style="margin-bottom:12px;">
+
+      <div class="form-label">Kategori</div>
+      <select class="form-select" id="noteCatInput" style="margin-bottom:12px;">
+        <option value="SJUKVÅRD">Sjukvård</option>
+        <option value="LÄKEMEDEL">Läkemedel</option>
+        <option value="RAPPORTER">Rapporter</option>
+        <option value="SAMBAND">Samband</option>
+        <option value="PFC">PFC/PCC</option>
+        <option value="CBRN">CBRN</option>
+        <option value="HYPOTERMI">Hypotermi/Bränn</option>
+        <option value="SRB">SRB</option>
+        <option value="HLS">HLS</option>
+        <option value="BLÖDNING">Blödning</option>
+        <option value="LUFTVÄG">Luftväg</option>
+        <option value="ÖVRIGT">Övrigt</option>
+      </select>
+
+      <div class="form-label">Innehåll</div>
+      <textarea class="form-select" id="noteBodyInput" rows="7" placeholder="Skriv ditt fickminne här... t.ex. steg, doser, kom-ihåg." style="resize:vertical;min-height:120px;font-family:'Inter',sans-serif;"></textarea>
+
+      <button class="gen-btn" onclick="saveNote()" style="margin-top:14px;">💾 Spara fickminne</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE DIALOG -->
+<div class="confirm-overlay" id="confirmDialog">
+  <div class="confirm-box">
+    <div class="confirm-title">Radera fickminne?</div>
+    <div class="confirm-text">Detta går inte att ångra.</div>
+    <div class="confirm-actions">
+      <button class="confirm-btn cancel" onclick="cancelDelete()">Avbryt</button>
+      <button class="confirm-btn delete" onclick="confirmDelete()">Radera</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BOTTOM NAV ===== -->
+<nav class="bottombar">
+  <button class="nav-btn active" data-tab="march" onclick="switchScreen('march', this)">
+    <span class="nav-icon">🩺</span>
+    <span class="nav-label">MARCH-PAWS</span>
+  </button>
+  <button class="nav-btn" data-tab="scenario" onclick="switchScreen('scenario', this)">
+    <span class="nav-icon">🎯</span>
+    <span class="nav-label">Scenarion</span>
+  </button>
+  <button class="nav-btn" data-tab="skills" onclick="switchScreen('skills', this)">
+    <span class="nav-icon">🏋️</span>
+    <span class="nav-label">Skillstationer</span>
+  </button>
+  <button class="nav-btn" data-tab="drugs" onclick="switchScreen('drugs', this)">
+    <span class="nav-icon">💊</span>
+    <span class="nav-label">Läkemedel</span>
+  </button>
+  <button class="nav-btn" data-tab="notes" onclick="switchScreen('notes', this)">
+    <span class="nav-icon">📌</span>
+    <span class="nav-label">Fickminnen</span>
+  </button>
+</nav>
+
+<!-- FAQ / INFO BUTTON -->
+<div class="faq-fab" onclick="toggleFaq()" title="Info & FAQ">?</div>
+
+<!-- GLOBAL SÖK -->
+<div class="search-fab" onclick="openSearch()" title="Sök i appen">🔍</div>
+
+<!-- SEARCH OVERLAY -->
+<div class="chat-overlay" id="searchOverlay" onclick="closeSearchBackdrop(event)">
+  <div class="chat-sheet" style="max-height:88vh;">
+    <span class="chat-drag"></span>
+    <div class="chat-sheet-header">
+      <div class="chat-avatar" style="background:var(--accent2);">🔍</div>
+      <div style="flex:1;">
+        <input type="text" id="globalSearch" class="form-select" placeholder="Sök i hela appen..." oninput="runSearch()" style="margin:0;" autocomplete="off">
+      </div>
+      <button class="close-chat" onclick="closeSearch()">✕</button>
+    </div>
+    <div id="searchResults" style="padding:12px 14px;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- TEXTSTORLEK -->
+<div class="text-size-fab">
+  <button onclick="changeTextSize(-1)" title="Mindre text">A−</button>
+  <button onclick="changeTextSize(1)" title="Större text">A+</button>
+</div>
+
+<!-- FAQ OVERLAY -->
+<div class="chat-overlay" id="faqOverlay" onclick="closeFaqBackdrop(event)">
+  <div class="chat-sheet" style="max-height:88vh;">
+    <span class="chat-drag"></span>
+    <div class="chat-sheet-header">
+      <div class="chat-avatar" style="background:var(--blue);">ℹ</div>
+      <div>
+        <div class="chat-name">Soldatsjukvård Fältstöd</div>
+        <div class="chat-role">INFO & FAQ</div>
+      </div>
+      <button class="close-chat" onclick="toggleFaq()">✕</button>
+    </div>
+    <div style="padding:16px;overflow-y:auto;">
+
+      <div class="warn" style="margin-top:0;">
+        <strong>⚠ ANSVARSFRISKRIVNING</strong>
+        Detta är ett <b>tränings- och repetitionsverktyg</b> – inte en auktoritativ medicinsk källa. Försvarsmaktens egna direktiv, lokala rutiner och din instruktör/medicinskt ansvarig (MA) gäller alltid före appen. Verifiera alla doser och åtgärder mot gällande doktrin innan de tillämpas. Appen är inte ett godkänt FM-hjälpmedel och ersätter inte formell utbildning.
+      </div>
+
+      <div class="faq-q">Vem är appen till för?</div>
+      <div class="faq-a">Främst som repetitionsstöd för dig som övar sällan – t.ex. hemvärn och reservofficerare. Bra för att fräscha upp MARCH/CABcDE, fickminnen och öva scenarion mellan tjänstgöringstillfällen.</div>
+
+      <div class="faq-q">Kan jag lita på innehållet?</div>
+      <div class="faq-a">Innehållet bygger på CoTCCC/Deployed Medicine. Riktlinjer och doser ändras över tid – kontrollera alltid mot aktuell doktrin. Hittar du fel: lita på doktrinen, inte appen.</div>
+
+      <div class="faq-q">Fungerar appen offline?</div>
+      <div class="faq-a">Ja – hela appen fungerar offline. MARCH/CABcDE, scenarion, skillstationer, läkemedel och fickminnen kräver ingen uppkoppling.</div>
+
+      <div class="faq-q">Sparas mina egna fickminnen?</div>
+      <div class="faq-a">Ja, permanent i webbläsaren på din enhet. De inbyggda korten finns alltid med och kan inte raderas. Byter du enhet/webbläsare börjar de egna om från tomt.</div>
+
+      <div class="faq-q">MARCH-PAWS eller CABcDE?</div>
+      <div class="faq-a">MARCH-PAWS är TCCC-standard, CABcDE är svensk standard. Växla mellan dem med knappen uppe till höger på första fliken.</div>
+
+      <div class="faq-q">Träningslogg?</div>
+      <div class="faq-a">På varje skillstation finns en "Öva"-markör. Tryck för att bocka av den som övad – du ser din progress högst upp. Bra för att hålla koll på vad som behöver repeteras.</div>
+
+      <div class="faq-q">Exportera / importera fickminnen?</div>
+      <div class="faq-a">På Fickminnen-fliken kan du exportera dina egna fickminnen till en fil och importera på en annan enhet eller dela med kamrater. Inbyggda kort följer inte med (de finns redan i appen).</div>
+
+      <div class="faq-q">Kan jag sprida appen i mitt förband?</div>
+      <div class="faq-a">Låt först en medicinskt ansvarig/instruktör granska att innehållet är korrekt och aktuellt. Förankra det med MA innan bredare spridning.</div>
+
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.1em;color:var(--muted2);text-align:center;margin-top:18px;">TCCC: CoTCCC 2026 · Deployed Medicine</div>
+
+    </div>
+  </div>
+</div>
+
+<!-- CHAT OVERLAY -->
+
+
+<script>
+function switchScreen(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  try { localStorage.setItem('tccc_lasttab', name); } catch(e) {}
+}
+
+// Återställ senast använda flik vid start
+function restoreLastTab() {
+  let name = 'march';
+  try { name = localStorage.getItem('tccc_lasttab') || 'march'; } catch(e) {}
+  if (name === 'plan') name = 'scenario'; // gammal flik sammanslagen
+  const screen = document.getElementById('screen-' + name);
+  if (!screen) name = 'march';
+  const btn = document.querySelector('.nav-btn[data-tab="' + name + '"]');
+  switchScreen(name, btn);
+}
+
+let currentPhase = 'alla';
+
+function setAlgo(which) {
+  const isMarch = which === 'march';
+  document.getElementById('btnMarch').classList.toggle('active', isMarch);
+  document.getElementById('btnCab').classList.toggle('active', !isMarch);
+  document.getElementById('algoTitle').textContent = isMarch ? 'MARCH-PAWS' : 'CABcDE';
+  if (currentPhase === 'alla') {
+    document.getElementById('marchGrid').style.display = isMarch ? 'flex' : 'none';
+    document.getElementById('cabGrid').style.display = isMarch ? 'none' : 'flex';
+    document.getElementById('algoSub').textContent = isMarch
+      ? 'TCCC – tryck på varje bokstav för detaljer.'
+      : 'Svensk standard – tryck på varje bokstav för detaljer.';
+  } else {
+    // En fas visas – rita om fasinnehållet enligt vald algoritm
+    const btn = document.querySelector('.phase-btn[data-phase="' + currentPhase + '"]');
+    if (btn) setPhase(currentPhase, btn);
+  }
+}
+
+const PHASE_CONTENT = {
+  cuf: {
+    tag: 'CUF · HET ZON', color: 'background:rgba(192,57,43,0.15);color:#ff8a7a;border:1px solid var(--red);',
+    title: 'Care Under Fire',
+    intro: 'Fas 1. Pågående eldhot. Endast det absolut livsnödvändiga – vinn eldstriden och stoppa katastrofal blödning. Du gör ingen nytta om du själv blir träffad.',
+    blocks: [
+      { h:'Görs i CUF', items:[
+        'Besvara eld och ta skydd',
+        'Beordra skadad att fortsätta strida / ta skydd / göra egenvård om förmögen',
+        'Stoppa livshotande extremitetsblödning – tourniquet HIGH & TIGHT över uniformen',
+        'Flytta skadad till skydd när taktiskt möjligt'
+      ]},
+      { h:'Görs INTE i CUF', warn:true, items:[
+        'Luftvägshantering (skjuts upp till TFC)',
+        'Wound packing / tryckförband – ta TQ direkt',
+        'IV/IO-access',
+        'Fullständig undersökning / klä av',
+        'HLR vid penetrerande/blast utan livstecken'
+      ]},
+      { h:'Nivå', info:true, items:[
+        'ASM/CLS: TQ, egenvård, flytta skadad',
+        'CMC: samma – CUF är fasstyrt, inte nivåstyrt. Avancerade åtgärder väntar till TFC oavsett kompetens.'
+      ]}
+    ]
+  },
+  tfc: {
+    tag: 'TFC · VARM ZON', color: 'background:rgba(212,130,26,0.12);color:#f0a842;border:1px solid var(--amber);',
+    title: 'Tactical Field Care',
+    intro: 'Fas 2. Hotet är reducerat/kontrollerat. Tid för systematisk {ALGO}. Här skiljer sig vad ASM respektive CMC får göra.',
+    blocks: [
+      { h:'Görs i TFC – grund (alla nivåer)',
+        items:[
+          'M: återkontrollera blödning, omvärdera TQ, wound packing/tryckförband',
+          'A: sidoläge, NPA',
+          'R: chest seal, nåldekompression vid tension-PTX',
+          'C: stoppa kvarvarande blödning, bäckenbinder',
+          'H: hypotermiprevention',
+          'Förband, skena frakturer, dokumentera (DD1380/skadekort)'
+        ],
+        itemsCab:[
+          'c: återkontrollera blödning, omvärdera TQ, wound packing/tryckförband',
+          'A: sidoläge, NPA',
+          'B: chest seal, nåldekompression vid tension-PTX',
+          'C: stoppa kvarvarande blödning, bäckenbinder',
+          'D: bedöm medvetande (ACVPU), pupiller, TBI-hänsyn',
+          'E: exponera, hypotermiprevention, skena frakturer, dokumentera (DD1380/skadekort)'
+        ]
+      },
+      { h:'ASM / CLS-nivå', info:true, items:[
+        'Tourniquet, wound packing, tryckförband',
+        'NPA, sidoläge, chest seal',
+        'Nåldekompression (enl. utbildning/behörighet)',
+        'Smärtlindring PO (t.ex. paracetamol/ibuprofen)',
+        'Hypotermiprevention, dokumentation',
+        'Konvertering EJ efter 2h utan order från CMC/högre'
+      ]},
+      { h:'CMC-nivå (utöver ASM)', info:true, items:[
+        'IV/IO-access och vätskeresuscitation',
+        'TXA, antibiotika, avancerad smärtlindring (ketamin m.m.)',
+        'Kirurgisk luftväg (crikotomi)',
+        'TQ-konvertering/repositionering enligt riktlinjer',
+        'Blodprodukter (enl. ordination/behörighet)'
+      ]},
+      { h:'Före avtransport (SCCC)', warn:true, items:[
+        'Dokumentera tid på TQ',
+        'Avlägsna ammunition & sprängeffekter, patron ur',
+        'Skriv AT-MIST'
+      ]}
+    ]
+  },
+  tacevac: {
+    tag: 'TACEVAC · KALL ZON', color: 'background:rgba(143,181,58,0.12);color:var(--accent);border:1px solid var(--accent2);',
+    title: 'Tactical Evacuation Care',
+    intro: 'Fas 3. Under evakuering. Mer utrustning och tid. Repetera {ALGO} och förbered överlämning till nästa vårdnivå.',
+    blocks: [
+      { h:'Görs i TACEVAC', items:[
+        'Överlämning från markstyrka (stabil/instabil, skador, åtgärder)',
+        'Säkra skadad på bår/plattform',
+        'Omvärdera alla skador och tidigare åtgärder ({ALGO} om)',
+        'Fortsatt hypotermiprevention, smärtlindring, vätska',
+        'Förbered AT-MIST till mottagande enhet'
+      ]},
+      { h:'Utökade åtgärder (CMC / behörig)', info:true, items:[
+        'Avancerad monitorering, syrgas',
+        'Endotrakeal intubation om utbildad (i stället för crik)',
+        'Blodprodukter, utökad vätskeresuscitation',
+        'HLR kan övervägas om ej uppenbart dödliga skador + kort till kirurgi'
+      ]},
+      { h:'Överlämning', warn:true, items:[
+        'AT-MIST: mekanism, skador, vitalparametrar, given behandling',
+        'Dokumentation följer med patienten'
+      ]}
+    ]
+  }
+};
+
+function currentAlgoName() {
+  return document.getElementById('btnMarch').classList.contains('active') ? 'MARCH-PAWS' : 'CABcDE';
+}
+
+function setPhase(phase, btn) {
+  currentPhase = phase;
+  document.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const panel = document.getElementById('phasePanel');
+  const marchGrid = document.getElementById('marchGrid');
+  const cabGrid = document.getElementById('cabGrid');
+
+  if (phase === 'alla') {
+    // Visa MARCH/CABcDE-korten som vanligt, dölj fas-panelen
+    panel.style.display = 'none';
+    panel.innerHTML = '';
+    const isMarch = document.getElementById('btnMarch').classList.contains('active');
+    marchGrid.style.display = isMarch ? 'flex' : 'none';
+    cabGrid.style.display = isMarch ? 'none' : 'flex';
+    document.getElementById('algoTitle').textContent = isMarch ? 'MARCH-PAWS' : 'CABcDE';
+    document.getElementById('algoSub').textContent = isMarch
+      ? 'TCCC – tryck på varje bokstav för detaljer.'
+      : 'Svensk standard – tryck på varje bokstav för detaljer.';
+    return;
+  }
+
+  // Fas vald: dölj bokstavskorten, visa fasinnehåll
+  marchGrid.style.display = 'none';
+  cabGrid.style.display = 'none';
+  const d = PHASE_CONTENT[phase];
+  const algo = currentAlgoName();
+  const isCab = algo === 'CABcDE';
+  document.getElementById('algoTitle').textContent = d.title;
+  document.getElementById('algoSub').textContent = 'Åtgärder per fas och nivå.';
+
+  const intro = (d.intro || '').replace(/\{ALGO\}/g, algo);
+  let html = `<div class="phase-intro"><span class="ptag" style="${d.color}">${d.tag}</span><h2>${d.title}</h2><p>${intro}</p></div>`;
+  d.blocks.forEach(b => {
+    const items = (isCab && b.itemsCab) ? b.itemsCab : b.items;
+    const cls = b.warn ? 'warn' : (b.info ? 'info' : '');
+    if (cls) {
+      html += `<div class="${cls}" style="margin-top:0;margin-bottom:10px;"><strong>${b.warn ? '⚠ ' : '✓ '}${b.h}</strong>` +
+        items.map(it => `• ${it.replace(/\{ALGO\}/g, algo)}`).join('<br>') + `</div>`;
+    } else {
+      html += `<div class="phase-block"><h3>${b.h}</h3><ul class="step-list">` +
+        items.map(it => `<li><span class="step-num">→</span>${it.replace(/\{ALGO\}/g, algo)}</li>`).join('') + `</ul></div>`;
+    }
+  });
+  panel.innerHTML = html;
+  panel.style.display = 'block';
+  document.querySelector('#screen-march .scroll-area').scrollTop = 0;
+}
+
+function toggleMarch(card) {
+  const exp = card.querySelector('.march-expand');
+  const isOpen = exp.classList.contains('open');
+  document.querySelectorAll('.march-expand').forEach(e => e.classList.remove('open'));
+  if (!isOpen) exp.classList.add('open');
+}
+
+function toggleScenario(header) {
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.scenario-body').forEach(b => b.classList.remove('open'));
+  if (!isOpen) body.classList.add('open');
+}
+
+function toggleSkill(header) {
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.skill-body').forEach(b => b.classList.remove('open'));
+  if (!isOpen) body.classList.add('open');
+}
+
+function toggleFaq() {
+  document.getElementById('faqOverlay').classList.toggle('active');
+}
+
+// Rensa ev. gammalt sparat mörkerläge (funktionen är borttagen)
+try { localStorage.removeItem('tccc_night'); document.body.classList.remove('night'); } catch(e) {}
+
+/* TEXTSTORLEK: 0 = normal, 1 = stor, 2 = störst */
+function changeTextSize(dir) {
+  let size = 0;
+  try { size = parseInt(localStorage.getItem('tccc_textsize') || '0', 10); } catch(e) {}
+  size = Math.max(0, Math.min(2, size + dir));
+  applyTextSize(size);
+  try { localStorage.setItem('tccc_textsize', String(size)); } catch(e) {}
+}
+function applyTextSize(size) {
+  if (size === 0) document.body.removeAttribute('data-textsize');
+  else document.body.setAttribute('data-textsize', String(size));
+}
+try { applyTextSize(parseInt(localStorage.getItem('tccc_textsize') || '0', 10)); } catch(e) {}
+
+/* ===== GLOBAL SÖK ===== */
+const TAB_NAMES = { march:'MARCH-PAWS', scenario:'Scenarion', skills:'Skillstationer', drugs:'Läkemedel', notes:'Fickminnen' };
+
+function openSearch() {
+  document.getElementById('searchOverlay').classList.add('active');
+  const inp = document.getElementById('globalSearch');
+  inp.value = '';
+  document.getElementById('searchResults').innerHTML = '<div class="search-empty">Skriv för att söka bland MARCH-kort, skillstationer, läkemedel, scenarion och fickminnen.</div>';
+  setTimeout(() => inp.focus(), 100);
+}
+function closeSearch() { document.getElementById('searchOverlay').classList.remove('active'); }
+function closeSearchBackdrop(e) { if (e.target === document.getElementById('searchOverlay')) closeSearch(); }
+
+function buildSearchIndex() {
+  const idx = [];
+  // Gå igenom alla skärmar och deras kort
+  document.querySelectorAll('.screen').forEach(screen => {
+    const tab = screen.id.replace('screen-', '');
+    const cards = screen.querySelectorAll('.march-card, .skill-card, .scenario-card, .drug-card, .note-card, .phase-block, .card');
+    cards.forEach(card => {
+      const titleEl = card.querySelector('h3, .drug-name, .note-title');
+      const title = titleEl ? titleEl.textContent.trim() : '';
+      const text = card.textContent.replace(/\s+/g, ' ').trim();
+      if (text) idx.push({ tab, title: title || TAB_NAMES[tab], text });
+    });
+  });
+  return idx;
+}
+
+function runSearch() {
+  const q = document.getElementById('globalSearch').value.trim().toLowerCase();
+  const box = document.getElementById('searchResults');
+  if (q.length < 2) {
+    box.innerHTML = '<div class="search-empty">Skriv minst två tecken...</div>';
+    return;
+  }
+  const idx = buildSearchIndex();
+  const results = [];
+  idx.forEach(item => {
+    const lowText = item.text.toLowerCase();
+    const pos = lowText.indexOf(q);
+    if (pos !== -1 || item.title.toLowerCase().includes(q)) {
+      // Bygg snutt runt träffen
+      let snippet;
+      if (pos !== -1) {
+        const start = Math.max(0, pos - 40);
+        const end = Math.min(item.text.length, pos + q.length + 60);
+        snippet = (start > 0 ? '…' : '') + item.text.slice(start, end) + (end < item.text.length ? '…' : '');
+      } else {
+        snippet = item.text.slice(0, 100) + (item.text.length > 100 ? '…' : '');
+      }
+      results.push({ ...item, snippet });
+    }
+  });
+
+  if (!results.length) {
+    box.innerHTML = '<div class="search-empty">Inga träffar för "' + esc(q) + '".</div>';
+    return;
+  }
+
+  const rx = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+  box.innerHTML = results.slice(0, 40).map(r => {
+    const snip = esc(r.snippet).replace(rx, '<mark>$1</mark>');
+    const ttl = esc(r.title).replace(rx, '<mark>$1</mark>');
+    return `<div class="search-result" onclick="jumpToResult('${r.tab}')">
+      <div class="sr-tab">${TAB_NAMES[r.tab] || r.tab}</div>
+      <div class="sr-title">${ttl}</div>
+      <div class="sr-snippet">${snip}</div>
+    </div>`;
+  }).join('');
+}
+
+function jumpToResult(tab) {
+  closeSearch();
+  const btn = document.querySelector('.nav-btn[data-tab="' + tab + '"]');
+  switchScreen(tab, btn);
+  const scroll = document.querySelector('#screen-' + tab + ' .scroll-area');
+  if (scroll) scroll.scrollTop = 0;
+}
+
+/* ===== TRÄNINGSLOGG ===== */
+/* Lägger en "Övad"-markör på varje skillstation-kort. Sparas i localStorage. */
+function loadTrainingLog() {
+  try { return JSON.parse(localStorage.getItem('tccc_traininglog') || '{}'); } catch(e) { return {}; }
+}
+function saveTrainingLog(log) {
+  try { localStorage.setItem('tccc_traininglog', JSON.stringify(log)); } catch(e) {}
+}
+function toggleTrained(key, el, ev) {
+  ev.stopPropagation();
+  const log = loadTrainingLog();
+  log[key] = !log[key];
+  if (!log[key]) delete log[key];
+  saveTrainingLog(log);
+  el.classList.toggle('done', !!log[key]);
+  el.textContent = log[key] ? '✓ Övad' : 'Öva';
+  updateTrainingProgress();
+}
+function updateTrainingProgress() {
+  const badges = document.querySelectorAll('.trained-badge');
+  const done = document.querySelectorAll('.trained-badge.done').length;
+  const bar = document.getElementById('trainProgress');
+  if (bar && badges.length) {
+    bar.textContent = `Övat: ${done} / ${badges.length} stationer`;
+  }
+}
+function initTrainingLog() {
+  try {
+    const log = loadTrainingLog();
+    const cards = document.querySelectorAll('#screen-skills .skill-card');
+    cards.forEach((card, i) => {
+      const h3 = card.querySelector('h3');
+      if (!h3) return;
+      const key = 'sk_' + i;
+      const header = card.querySelector('.skill-header');
+      if (!header) return;
+      const badge = document.createElement('span');
+      badge.className = 'trained-badge' + (log[key] ? ' done' : '');
+      badge.textContent = log[key] ? '✓ Övad' : 'Öva';
+      badge.onclick = (ev) => toggleTrained(key, badge, ev);
+      const arrow = header.lastElementChild;
+      if (arrow) { header.insertBefore(badge, arrow); } else { header.appendChild(badge); }
+    });
+    const scroll = document.querySelector('#screen-skills .scroll-area');
+    if (scroll && cards.length) {
+      const prog = document.createElement('div');
+      prog.id = 'trainProgress';
+      prog.className = 'train-progress';
+      scroll.insertBefore(prog, scroll.firstChild);
+      updateTrainingProgress();
+    }
+  } catch(e) { /* tränings-logg ej kritisk */ }
+}
+initTrainingLog();
+
+function closeFaqBackdrop(e) {
+  if (e.target === document.getElementById('faqOverlay')) toggleFaq();
+}
+
+const SCENARIOS = [
+  {
+    phase:'CUF', title:'Skottskada lår under eldkontakt',
+    background:'Din grupp är under aktiv eld. Skytten framför dig faller och skriker – kraftig blödning genom byxbenet. Hotet kvarstår. AVTP oklart.',
+    atmist:{ a:'Man, ca 25 år', t:'Precis inträffat', m:'Skottskada (GSW) höger lår under eldkontakt', i:'Pulserande blödning höger lår, byxben genomdränkt', s:'Vaken, skriker, kraftig blödning – ingen full undersökning möjlig i CUF', treatment:'Inga åtgärder ännu' },
+    facit:[
+      'Besvara eld och ta skydd – vinn eldstriden först',
+      'Beordra skadad att ta skydd / göra egenvård om förmögen',
+      'Tourniquet HIGH & TIGHT över uniformen, så proximalt som möjligt',
+      'Dra tills blödningen upphör',
+      'Flytta skadad till skydd när taktiskt möjligt',
+      'Ingen ytterligare åtgärd förrän i TFC'
+    ],
+    pitfalls:['Försöka inspektera såret under eld','Glömma att notera TQ-tid (görs senast i TFC)','Stanna för länge på utsatt position']
+  },
+  {
+    phase:'CUF', title:'Splitterskada arm, indirekt eld',
+    background:'Indirekt eld slår ner nära gruppen. En soldat träffas i överarmen och tar skydd bakom ett fordon. Fortsatt nedslagsrisk i området.',
+    atmist:{ a:'Man, ca 30 år', t:'Precis inträffat', m:'Splitterskada vänster överarm, indirekt eld', i:'Kraftig blödning vänster överarm', s:'Vaken, kontaktbar, kraftig blödning', treatment:'Skadad har tagit skydd bakom fordon' },
+    facit:[
+      'Ta skydd, håll uppsikt på fortsatt nedslagsrisk',
+      'Beordra egenvård om skadad är förmögen',
+      'Tourniquet high & tight på överarmen över uniformen',
+      'Dra tills blödningen upphör, flytta till skydd',
+      'Fortsatt bedömning (undersökning, tid på TQ) sker i TFC'
+    ],
+    pitfalls:['Röra sig ut i öppet nedslagsområde för tidigt','Lägga TQ för löst så blödning kvarstår']
+  },
+  {
+    phase:'CUF', title:'Traumatisk amputation, minsprängning',
+    background:'En soldat trampar på en mina. Kraftig smäll, soldaten ligger ner och skriker. Ni är i ett misstänkt minfält. Övriga i gruppen tar skydd.',
+    atmist:{ a:'Man, ca 22 år', t:'Precis inträffat', m:'Minsprängning – traumatisk amputation', i:'Traumatisk amputation nedanför höger knä, kraftig blödning', s:'Vaken, skriker, kraftig blödning från stump', treatment:'Inga åtgärder ännu' },
+    facit:[
+      'Vinn kontroll över situationen, minhot – rör dig medvetet (5-/20-sök vid behov)',
+      'Beordra egenvård – skadad kan ev. lägga egen TQ',
+      'Tourniquet high & tight på låret, över uniformen',
+      'Dra tills blödningen upphör (amputation → TQ ska ALLTID sitta kvar)',
+      'Flytta till skydd, vidare åtgärder i TFC'
+    ],
+    pitfalls:['Rusa fram utan minmedvetenhet – bli nästa skadad','Försöka konvertera/ta bort TQ vid amputation']
+  },
+  {
+    phase:'TFC', title:'Medvetslös soldat, oklar orsak',
+    background:'Hotet är neutraliserat. En soldat hittas medvetslös, andas oregelbundet. Inget synligt blod men uniformen är öppen vid buken. AVTP om ca 30 min.',
+    atmist:{ a:'Man, ca 28 år', t:'Okänd, hittad medvetslös', m:'Oklar – möjlig penetrerande bukskada', i:'Öppen uniform vid buk, ingen synlig yttre blödning initialt', s:'Medvetslös (P på ACVPU), oregelbunden andning, svag radialpuls', treatment:'Inga åtgärder ännu' },
+    facit:[
+      'M: Blood sweep hela kroppen – leta dold blödning, ingång/utgång',
+      'A: Medvetslös men andas → sidoläge eller NPA 28Fr',
+      'R: Exponera och auskultera thorax – chest seal vid penetrerande sår, nåldekompression vid tension-PTX',
+      'C: IV/IO-access, TXA 1g om <3h, hypotensiv resuscitation (mål systoliskt 80–90)',
+      'H: Hypotermiprevention, HPMK-filt, isolera från mark',
+      'A: Antibiotika (bukskada) – Ertapenem 1g IV/IO om ej kan ta PO',
+      'W: Förband bukskada – fuktig, steril duk vid evisceration',
+      'Dokumentera, förbered AT-MIST inför AVTP'
+    ],
+    pitfalls:['Missa dold blödning genom att inte göra fullständig blood sweep','Hoppa över hypotermiprevention','Ge PO-antibiotika till medvetslös']
+  },
+  {
+    phase:'TFC', title:'Spännings-PTX under behandling',
+    background:'Du behandlar en soldat med penetrerande toraxskada och har lagt chest seal. Han försämras – ökande andningsstress, sjunkande SpO2, hypotension. AVTP om 20 min.',
+    atmist:{ a:'Man, ca 26 år', t:'~10 min sedan', m:'Penetrerande toraxskada höger sida', i:'Penetrerande sår höger thorax, tilltagande andningssvikt', s:'Vaken men orolig, AF hög, SpO2 sjunker, hypotoni, frånvarande andningsljud höger', treatment:'Chest seal applicerad' },
+    facit:[
+      'Misstänk tension-PTX (försämring trots chest seal)',
+      'Öppna/burpa chest seal – kontrollera om tension avlöses',
+      'Om ej förbättring → nåldekompression 14ga, minst 8 cm',
+      'Site: 4–5:e ICS anterior axillarlinje (AAL) ELLER 2:a ICS MCL',
+      'Perpendikulärt in just ovanför nedre revben, håll 5–10 sek',
+      'Reassess – förbättras SpO2 och hemodynamik?',
+      'Om ej → andra nåldekompression, överväg kontralateral sida'
+    ],
+    pitfalls:['Vänta för länge innan tension misstänks','Sätta nålen för medialt (risk för kärl)','Glömma att fortsätta reassess – tension kan recidivera']
+  },
+  {
+    phase:'TFC', title:'Hemoragisk chock, benblödning',
+    background:'Hotet är kontrollerat. En soldat med TQ på benet är blek och slö. TQ lades under CUF över uniformen. AVTP om 45 min.',
+    atmist:{ a:'Man, ca 24 år', t:'~15 min sedan', m:'Skottskada höger ben', i:'Sårskada höger lår, TQ på plats över uniformen', s:'Blek, kallsvettig, slö (V på ACVPU), svag snabb radialpuls', treatment:'TQ applicerad high & tight i CUF' },
+    facit:[
+      'M: Exponera såret – repositionera TQ mot huden 5–7 cm ovan sår, notera tid',
+      'C: Bedöm chock (svag snabb puls, blekhet, medvetandepåverkan)',
+      'C: IV/IO-access, TXA 1g IV/IO (inom 3h)',
+      'C: Vätska – helblod om tillgängligt, annars enligt riktlinje. Mål systoliskt 80–90 mmHg',
+      'H: Hypotermiprevention – kritiskt vid chock (lethal triad)',
+      'Dokumentera TQ-tid, given vätska/läkemedel på skadekort',
+      'Förbered AT-MIST inför AVTP'
+    ],
+    pitfalls:['Ge stora volymer kristalloid → förvärrar koagulopati','Missa hypotermiprevention vid chock','Konvertera TQ på chockpatient (kontraindicerat)']
+  },
+  {
+    phase:'TFC', title:'Brännskada + inhalationsskada, fordon',
+    background:'En soldat dras ut ur ett brinnande fordon. Sotiga andningsvägar, brännskador på armar och bål. AVTP om 40 min.',
+    atmist:{ a:'Man, ca 27 år', t:'~5 min sedan', m:'Brand i fordon – brännskada + möjlig inhalationsskada', i:'Brännskador armar och främre bål (~27% TBSA), sot runt mun/näsa, hesa', s:'Vaken, hostig och hes, begynnande andningspåverkan, takykardi', treatment:'Dragen ur fordonet, brand släckt' },
+    facit:[
+      'A: Aggressiv luftvägsövervakning – inhalationsskada, överväg tidig kirurgisk luftväg vid tilltagande svullnad',
+      'B: Ge syrgas, övervaka SpO2',
+      'Uppskatta TBSA (Rule of Nines) – här ~27%',
+      'C: IV/IO, vätska enligt Parkland/Rule of Ten (>20% TBSA)',
+      'Täck brännskador med torr, steril duk',
+      'H: Extra hypotermiprevention – brännskadade kyls snabbt',
+      'Smärtlindring, antibiotika endast vid penetrerande skada',
+      'Dokumentera, AT-MIST inför AVTP'
+    ],
+    pitfalls:['Underskatta luftvägshot vid inhalationsskada – vänta för länge med luftväg','Blöta förband på stora brännskador → hypotermi','Glömma vätskeberäkning vid >20% TBSA']
+  },
+  {
+    phase:'TFC', title:'TBI + hemoragisk chock',
+    background:'Soldat träffad i huvud och lår. Medvetandepåverkad, GCS 10. Lårblödning kontrollerad med TQ. Radialpuls svag. AVTP om 30 min.',
+    atmist:{ a:'Man, ca 29 år', t:'~10 min sedan', m:'Skottskada huvud och höger lår', i:'Skallskada med medvetandepåverkan, sårskada höger lår med TQ', s:'GCS 10, svag radialpuls, blek', treatment:'TQ på höger lår' },
+    facit:[
+      'Hemoragisk chock tar ALLTID prioritet över TBI-behandling',
+      'Resuscitera för chock – men höj målblodtrycket för TBI',
+      'TBI-mål: systoliskt ≥90 mmHg (ej 80–90 som vid isolerad chock)',
+      'SpO2 ≥92% – supplementär O2 om tillgängligt',
+      'Höj huvud/överkropp 30° om ej i chock och taktiskt möjligt',
+      'TXA om indikation (blödning <3h)',
+      'Evakuera snarast – neurokirurgi inom ca 5h förbättrar utfall'
+    ],
+    pitfalls:['Prioritera TBI före chock (fel ordning)','Låta blodtrycket vara för lågt vid TBI','Sederande smärtlindring som döljer neurologisk försämring']
+  },
+  {
+    phase:'MASCAL', title:'Tre skadade – triagera och prioritera',
+    background:'IED-detonation. Tre skadade samtidigt. Begränsade resurser. Du måste triagera och prioritera vem som får vård först.',
+    atmist:{ a:'Tre skadade (A, B, C)', t:'Precis inträffat', m:'IED-detonation', i:'A: amputation höger arm, vaken. B: medvetslös, andas inte. C: brännskada 30% TBSA, vaken, stabil', s:'A: vaken, kraftig blödning. B: ingen andning/puls. C: vaken, smärta, stabil puls', treatment:'Inga åtgärder ännu' },
+    facit:[
+      'A → T1 (omedelbar): amputation med livshotande blödning. TQ omedelbart – kan räddas',
+      'B → T3/expectant: ingen andning/puls, penetrerande trauma utan livstecken – ej HLR i TFC',
+      'C → T2 (fördröjd): stabil, kan vänta. Förband, HPMK, smärtlindring när A omhändertagen',
+      'Arbeta i prioritetsordning: stoppa katastrofal blödning på flest möjliga först',
+      'Reassess kontinuerligt – triage är ett löpande beslut',
+      'Rapportera antal per prioritet (METHANE/9-liner)'
+    ],
+    pitfalls:['Lägga för mycket tid på T3 (expectant) och glömma T1','Inte reassessa när situationen förändras','Påbörja HLR vid penetrerande trauma utan livstecken']
+  }
+];
+
+let activeScen = 'ALLA';
+
+function filterScen(el) {
+  document.querySelectorAll('#scenFilter .chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  activeScen = el.dataset.sc;
+  renderScenarios();
+}
+
+function renderScenarios() {
+  const list = document.getElementById('scenList');
+  if (!list) return;
+  const filtered = SCENARIOS.filter(s => activeScen === 'ALLA' || s.phase === activeScen);
+  list.innerHTML = filtered.map((s, i) => {
+    const badge = s.phase === 'CUF' ? 'badge-cuf' : (s.phase === 'MASCAL' ? 'badge-mascal' : 'badge-tfc');
+    const a = s.atmist;
+    const facit = s.facit.map((f, n) => `<li><span class="step-num">${n+1}</span>${esc(f)}</li>`).join('');
+    const pit = (s.pitfalls||[]).map(p => `<li><span class="step-num">✗</span>${esc(p)}</li>`).join('');
+    return `
+    <div class="scenario-card">
+      <div class="scenario-header" onclick="toggleScenario(this)">
+        <span class="scenario-badge ${badge}">${s.phase}</span>
+        <h3>${esc(s.title)}</h3>
+        <span style="color:var(--muted);font-size:14px;">▾</span>
+      </div>
+      <div class="scenario-body">
+        <div class="scenario-situation">${esc(s.background)}</div>
+        <div class="scenario-label">ATMIST – överlämning</div>
+        <div class="atmist-grid">
+          <div class="atmist-row"><span class="atmist-key">A</span><span>${esc(a.a)}</span></div>
+          <div class="atmist-row"><span class="atmist-key">T</span><span>${esc(a.t)}</span></div>
+          <div class="atmist-row"><span class="atmist-key">M</span><span>${esc(a.m)}</span></div>
+          <div class="atmist-row"><span class="atmist-key">I</span><span>${esc(a.i)}</span></div>
+          <div class="atmist-row"><span class="atmist-key">S</span><span>${esc(a.s)}</span></div>
+          <div class="atmist-row"><span class="atmist-key">T</span><span>${esc(a.treatment)}</span></div>
+        </div>
+        <div class="facit-toggle" onclick="toggleFacit(this, event)">▸ Visa facit</div>
+        <div class="facit-content" style="display:none;">
+          <div class="scenario-label" style="margin-top:12px;">Förväntade åtgärder</div>
+          <ul class="step-list">${facit}</ul>
+          ${pit ? `<div class="scenario-label" style="margin-top:14px;">Vanliga fel</div><ul class="step-list">${pit}</ul>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleFacit(el, ev) {
+  ev.stopPropagation();
+  const content = el.nextElementSibling;
+  const open = content.style.display !== 'none';
+  content.style.display = open ? 'none' : 'block';
+  el.textContent = open ? '▸ Visa facit' : '▾ Dölj facit';
+}
+
+/* ===== FICKMINNEN ===== */
+let notes = [];
+let activeCat = 'ALLA';
+let editingId = null;
+
+/* Inbyggda fickminnen (Försvarsmaktens fältkortsinnehåll).
+   Dessa finns alltid med, kan ej raderas, och visas tillsammans med
+   egna fickminnen. */
+const BUILTIN_NOTES = [
+  { id:'eir_primary', cat:'SJUKVÅRD', builtin:true, title:'Primary Survey – Taktiskt omhändertagande (CABcDE)',
+    body:'<C> LIVSHOTANDE BLÖDNING: Identifiera yttre blödning, klipp kläder vb. → TQ, tamponering.\n\nA LUFTVÄG: Fri/ofri/hotad? Se, lyssna, känn. Inspektera munhåla. Svullnad/blödning hals?\nÅtgärd: 1) Optimera läge 2) Rensug 3) Haklyft/käklyft 4) Nästub 5) Larynxmask 6) Nödkoniotomi\n\nB ANDNING: Öppna thoraxskador? Symmetri? Thoraxstabilitet? SaO2, AF + SpO2? Auskultera. Tillräcklig ventilation?\nÅtgärd: Lufttätt förband över öppna skador. Vid försämring: lätta på förband, täck igen, nåldekompression, stötta ventilation.\n\nC CIRKULATION: Blödningskontroll från <C>? Kontrollera ABC. Puls; frekvens/lokalisation. Blodtryck. Mentalt status.\nÅtgärd: Ytterligare TQ/tamponering, tryckförband. Vid bäckenskada: stabilisera fötter/ben, bäckenstabilisera, IV/IO, vätska, TXA.\n\nD MEDVETANDEGRAD: Pupiller (storlek + ljusreaktion). ACVPU: A vaken/klar, C nytillkommen förvirring, V svar på tal, P svar på smärta, U ej svar på smärta.\n\nE EXPONERING: Hypotermiprevention – förhindra avkylning.' },
+
+  { id:'eir_fortsatt', cat:'SJUKVÅRD', builtin:true, title:'Fortsatt omhändertagande + Klar för AVTP',
+    body:'FORTSATT: Smärtskatta & smärtlindra. Antibiotika. Stabilisera frakturer/luxationer. Konvertera/repositionera TQ. Handlägg brännskador, skallskador, ögonskador, sårskador.\n\nKLAR FÖR AVTRANSPORT (SCCC):\n☐ Dokumentera tid på TQ\n☐ Avlägsna ammunition & sprängeffekter\n☐ Patron ur\n☐ Skriv AT-MIST' },
+
+  { id:'eir_dosering', cat:'LÄKEMEDEL', builtin:true, title:'Doseringstabell (FSS 2025)',
+    body:'Tranexamsyra 100 mg/ml: 2 g (20 ml) IV — <3h från skada\nKalcium 94 mg/ml: 10 ml IV — 2–3 min\nKetamin 10 mg/ml: 30 mg (3 ml) IV\nKetamin 50 mg/ml: 50 mg (1 ml) IN / 50–150 mg (1–3 ml) IM\nCefotaxim: 1 g, späd med 4 ml NaCl IV/IM\nErtapenem: 1 g, späd med 10 ml NaCl IV' },
+
+  { id:'eir_lkm_full', cat:'LÄKEMEDEL', builtin:true, title:'Läkemedel – fullständig lista',
+    body:'SMÄRTSTILLANDE:\nActiq 800 µg – 1 st PO, q30 min. Maxdos 1600 µg/dygn\nKetalar 10 mg/ml – 20–30 mg IV/IO, q15–30 min\nKetalar 50 mg/ml – 50 mg IM, q15–30 min\nMorfin 10 mg/ml – 2,5 mg IV, q15–20 min. Obs chock/andningsdepp\nParacetamol 500 mg – 1 g PO, max 4 g/dygn\nIpren 400 mg – 400 mg PO, max 1200 mg/dygn\n\nANTIBIOTIKA:\nErtapenem (Invanz) 1 g IV/IO q24h (inf. 1g+100ml NaCl, 67 dr/min=30 min)\nMoxifloxacin 400 mg PO q24h\n\nANAFYLAXI:\nAdrenalin 1 mg/ml – 0,5 mg IM, q0–5 min. Max 1 mg\nBetapred 4 mg/ml – 8 mg IV. Max 16 mg\n\nÖVRIGT:\nOndansetron 2 mg/ml – 4 mg IV (illamående, mot opiater)\nBricanyl/Pulmicort Turbuhaler (rökgasförgiftning)\nTXA (Cyklokapron) 100 mg/ml – 2 g IV / LYOPLAS 200 ml bolus. Ges minst 2 min, ej senare än 3h. Alla blodgrupper\nRinger Acetat – 250 ml IV bolus, x3. Max 1000 ml\nNaloxon 0,4 mg/ml – 0,2 mg IV / 0,4 mg IM / 0,4 mg IN (risk rebound)\nSyrgas – mask >5 L/min, grimma <5 L/min' },
+
+  { id:'eir_formler', cat:'LÄKEMEDEL', builtin:true, title:'Formler & beräkningar',
+    body:'MAP = Diastoliskt BT + (Pulstryck/3)\nChockindex = PR / Systoliskt BT (över 1 = chock)\nDropptakt = (volym ml × 20) / (totalt antal h × 60)\nSyrgas = (Volym × Bar) / (L/min × 60)\nTBI → PU92 (perfusion upprätthåll syresättning ≥92%)\n\nLÅNGSIKTIG SMÄRTLINDRING:\nBlanda 500 mg Ketalar i 500 ml NaCl (=1 mg/ml). Antal droppar = hälften av patientens vikt i kg/min (t.ex. 70 kg = 35 dr/min). Titrera efter behov.' },
+
+  { id:'eir_marchon', cat:'SJUKVÅRD', builtin:true, title:'MARCH – kontroll/åtgärd/verktyg',
+    body:'M MASSIVE HEMORRHAGE: Blood sweep, tryck, distalstatus → avsnörande förband, tamponera, TQ (med tid), blodstillande förband.\n\nA AIRWAY: Pratar/andas? Svullnad/blödning? → rensa mun, bukläge/sidoläge, manuell luftväg, sug, svalgtub, nästub (glidslem), koniotomi.\n\nR RESPIRATION: 1–10 på ett andetag, RR, andningsljud, SaO2, ETCO2. Kontroll bröstkorg/sida/armhåla/rygg, penetrerande skada, symmetri. → lufttätt förband, ARS-nål ICS 2–3, thoraxdrän ICS 4–5, BVM, O2.\n\nC CIRCULATION: Kontrollera förband, puls (radialis/fem/carotis), bedöm hud, PR, BP. Bröst/buk/bäcken/rörben. → reponera fraktur, stabilisera, IV/IO (spola var 1–2h), TQ, blodstillande förband, bäckenstabilisator, CT-6 splint, TXA, vätska (laktat<4).\n\nH HYPOTHERMIA/HEAT: Temp, markkyla/vind/nederbörd, torr. → värmefilt, mössa, kläder.\n\nH HEAD: Medvetandegrad, PEARRL, ACVPU. Kontrollera huvud/ögon/öron, neurologstatus. → ficklampa, MACE-card.' },
+
+  { id:'eir_marchon2', cat:'PFC', builtin:true, title:'MARCH ON – fortsättning',
+    body:'HANDLING: Prioritering, varsamt/lugnande, skyddsutr inför transport, MIST-rapport. → bår, vapen/amm, övrig utr.\n\nHEAD TO TOE: Kontrollera hela kroppen – sår, blödningar, blåmärken, stabilitet/fraktur, symmetri.\n\nOPEN WOUNDS: Rengör och skydda öppna sår. Antibiotika.\n\nNO PAIN: Stabilisera, splinta. Läkemedel, psykoterapi (avdela), vätska & näring, konvertera TQ, smärtlindring.' },
+
+  { id:'eir_hitman', cat:'PFC', builtin:true, title:'HITMAN RAVINES (PFC/PCC)',
+    body:'HITMAN:\nH – Head-to-toe, Hygiene, Hydration, Heat: behandla skador ej åtgärdade i primary survey. Hygien (munvård), tvätta/torka, byt kläder. Vätskor (typ/admin), mät urin, V-sond. Skydda mot hypo-/hypertermi.\nI – Infection: antibiotika enl riktlinjer. Sårvård ren teknik, torrt förband behöver ej bytas. Märk utbredning vid infektion.\nT – Tubes: säkra infarter/tuber/katetrar inför transport. Funktion + rent över tid.\nM – Medications: analgetika, sedering, antiemetika, antibiotika, febernedsättande.\nA – Analgesia: smärtanalys (lokalisation, intensitet/VAS, karaktär, varaktighet). Immobilisera, trösta, individuell smärtlindring.\nN – Nutrition/Nursing/Notes: illamående, kräkning, förstoppning, diarré. Trycksår (kat 1) efter 30–60 min. Dokumentera allt!\n\nRAVINES:\nR – Resuscitation & reduce tourniquets: blodprodukter/infusioner, repositionera/konvertera TQ\nA – Airway care: sug, kapnografi\nV – Ventilation & Oxygenation: lungprotektiv ventilation, PEEP, 6–8 ml/kg\nI – Initiate early telemed consult: talmanus, anropa sjukvårdshänvisning\nN – Nursing care: HITMAN + övervaka vitalparametrar/trender\nE – Environmental: solkräm, myggmedel/nät, cerat\nS – Surgical procedures: finns all utrustning nära till hands?' },
+
+  { id:'eir_sallning', cat:'RAPPORTER', builtin:true, title:'Sållningstriage (2 varv)',
+    body:'1. Överblicka platsen\n2. Få undan gående\n\nFÖRSTA VARVET (livräddande, på samtliga skadade):\n3. Åtgärda <c> med TQ/tamponering\n4. Åtgärda A med haklyft och bukläge\n\nANDRA VARVET (triagerande, prioritera samtliga):\n5. Prioritera skadade enl triagekort\n6. Märk skadade med triagekort\n7. Rapportera: antal skadade i resp prioritetskategori\n8. Samla skadade i prioritetsordning' },
+
+  { id:'eir_sallning_flow', cat:'RAPPORTER', builtin:true, title:'Sållningstriage – flödesschema',
+    body:'KATASTROFBLÖDNING? → JA: stoppa blödningar → T1\n↓ NEJ\nGÅENDE? → JA + skadad → T3 / oskadad → ingen prioritet\n↓ NEJ\nANDAS? → NEJ: skapa fri luftväg → andas? NEJ → LIVLÖS\n↓ JA\nMEDVETSLÖS? → JA: placera i sido/bukläge → T1\n↓ NEJ\nANDNINGSFREKVENS under 10 eller över 29 → T1\nPULS: mer än 120 → T1 / mindre än 120 → T2' },
+
+  { id:'eir_sortering', cat:'RAPPORTER', builtin:true, title:'Sorteringstriage (poäng → T1/T2/T3)',
+    body:'ÖGONÖPPNING: spontant 4 / vid ljud 3 / vid smärta 2 / ingen 1\n\nVERBALT SVAR: orienterad 5 / förvirrad 4 / osammanhängande 3 / enstaka ljud 2 / ingen 1\n\nMOTORISKT SVAR: följer uppmaningar 6 / lokaliserar smärta 5 / undandragande 4 / böjrörelse 3 / sträckrörelse 2 / ingen 1\n\nSummera + bedöm andningsfrekvens & blodtryck:\n12 = T3\n11 = T2\n≤10 = T1' },
+
+  { id:'eir_sample', cat:'RAPPORTER', builtin:true, title:'SAMPLE',
+    body:'S – Signs & symptoms: huvudsakligt besvär? Skademekanism och händelse.\nA – Allergies: allergier mot läkemedel/födoämnen?\nM – Medication: tar den skadade läkemedel? När togs de?\nP – Past medical history: tidigare sjukdomar/operationer? Möjlig graviditet? Blodsmitta?\nL – Last oral intake: ätit/druckit? Vad och när?\nE – Events preceding: vad föregick insjuknandet?' },
+
+  { id:'eir_methane', cat:'RAPPORTER', builtin:true, title:'METHANE – incidentrapport',
+    body:'M – Military: C/S, fordonsdetaljer\nE – Exact position (MGRS), landmärken\nT – Type of incident: trafik / mine-IED / fire / gun fire / NBC / other\nH – Hazards in the area: minor, brand, OXA, gun fire, NBC, trafik\nA – Access: linkup point, landing point\nN – Number: Prio 1 (Alfa), Prio 2 (Bravo), Prio 3 (Charlie), Prio 4 (Delta). Nationalitet: egna/allierade/fiende/övriga\nE – Emergency services on scene: medic, HKP, EOD/IEDD, tow, QRU. Required + ETA' },
+
+  { id:'eir_fors', cat:'RAPPORTER', builtin:true, title:'FORS + PEDARS',
+    body:'FORS:\nF – Förbandets egen position: "Vi befinner oss…"\nO – Orientering om fienden: "Motståndaren har…"\nR – Rapport om genomförd/pågående vht: "Vi har… vi genomför…"\nS – Slutsatser: AM, skadade, "vi kan… vi vill…"\n\nPEDARS (statusrapport):\nP – Personal: antal tillgängliga, sjuka, hundar\nE – Ersättning: vad behövs, typ och antal\nD – Drivmedel: status, annan typ (t-röd, fotogen)\nA – Ammunition: status (%), behov kaliber/antal\nR – Reservdelar: typ, antal\nS – Stridsvärde: grupp, fordon, mtrl, hund' },
+
+  { id:'eir_8s', cat:'RAPPORTER', builtin:true, title:'8S – observationsrapport',
+    body:'Stund – När (TNR)\nStälle – Plats (MGRS)\nStyrka – Hur många var det?\nSlag – Vad var det för något?\nSysselsättning – Vad gjorde de?\nSymbol – Något som beskriver dessa?\nSagesman – Vem har upprättat rapporten\nSkiss – Ev. skiss över platsen/händelsen' },
+
+  { id:'eir_zoner', cat:'CBRN', builtin:true, title:'CBRN – zoner & TRaPS',
+    body:'CARE UNDER FIRE / HET ZON: Tourniquet, bukläge. Ev. mask på.\nTAC FIELD CARE / VARM ZON: Livräddande åtgärder först. TRaPS.\nTACEVAC / KALL ZON: TRaPS 1 och 2, därefter avklädning och ev. sanering.\n\nViktigt: registrera debuttid på kräkningar i MIST-rapport!' },
+
+  { id:'eir_dress', cat:'CBRN', builtin:true, title:'Dress State + hotnivåer',
+    body:'HOTNIVÅER: NIL inget / LOW låg / MEDIUM förhöjd / HIGH hög / ACTUAL mycket hög.\nFr.o.m. Dress State One: skyddsmask ur plastpåse, synkorrektion monterad.\n\nDRESS STATE (mask / C-stridsdräkt / stövlar / skyddshandskar):\nZERO: tross / tross / tross / nu\nONE: SU / nu / nu / SU\nTWO: SU / påtagen / nu / SU\nTHREE: SU / påtagen / påtagna / SU\nFOUR: SU / påtagen / påtagna / påtagna\n(SU = stridsutrustning/nära. Vid LOW: raka skägg, kort hår för tätning. Vid HIGH: fylld dricksflaska medförs.)' },
+
+  { id:'eir_hypotermi', cat:'HYPOTERMI', builtin:true, title:'Bedöm kall patient',
+    body:'Från yttre ring till centrum: bedöm medvetande, rörelse, frossa, alerthet.\nBedöm: normal / nedsatt / ingen funktion.\nJu kallare patient, desto långsammare hantering när du väl flyttar.\nBehandla alla traumatiserade kalla patienter med aktiv uppvärmning av övre torso.\nUndvik brännskador: tunt material mellan värme och hud, kontrollera hudrodnad.\n\nKALLSTRESSAD (ej hypoterm): minska värmeförlust, rör på sig, hög-kalori mat/dryck.\nMILD: handla varsamt, sitt/ligg 30 min, värme till övre torso, hög-kalori mat, övervaka, evakuera vid utebliven förbättring.\nMODERAT: handla varsamt, håll horisontell, ingen gång/mat/dryck, isolera, värme övre torso, varm IV-vätska (40–42°C).\nSVÅR (kall + medvetslös = anta svår): vid inga uppenbara vitala tecken → 60 s andning/pulskoll. Ingen andning/puls → starta HLR. Evakuera försiktigt ASAP.' },
+
+  { id:'eir_burrito', cat:'HYPOTERMI', builtin:true, title:'Hypotermi-wrap "The Burrito"',
+    body:'Material: presenning/plastduk (yttre ångbarriär), isolerande underlag, huva-sovsäck, plast-/foliesheet (2×3 m) inuti sovsäcken, värmekälla (kemisk värmedyna / varmt vatten / HPMK).\n\n1. Torr/fuktig klädsel: behåll kläder på.\n2. Mycket våt klädsel: Skydd/transport <30 min bort → wrappa direkt. >30 min → skydda mot miljö, ta av våta kläder, wrappa.\n3. Undvik brännskador: tunt material mellan värme och hud, kontrollera varje timme för rodnad.' },
+
+  { id:'eir_parkland', cat:'HYPOTERMI', builtin:true, title:'Brännskador – Parklandsformel',
+    body:'4 ml × kg kroppsvikt × brännskadeutbredning % = vätskebehov närmaste dygnet.\nEx: 4 ml × 80 kg × 30% = 9600 ml. Ersätts med varm Ringer-Acetat.\nÄven basalbehov vätska: 2 L/dygn.\n\nRule of Nines: huvud 9%, framsida torso 18%, baksida 18%, arm 9% (var), ben 18% (var), genitalia 1%.\n\nVÄTSKEERSÄTTNING:\n<20% TBSA: kan ersättas som dryck PO.\n>20% TBSA: ersättning IV (får dricka samtidigt, gärna sockerhaltigt).\nDokumentera vätskemängd på MIST vid överrapportering.' },
+
+  { id:'eir_srb', cat:'SRB', builtin:true, title:'SRB – Spinal rörelsebegränsning (NEXUS)',
+    body:'PENETRERANDE VÅLD:\nNeurologiska bortfall/symtom? JA → SRB indicerad. NEJ → SRB ej indicerad. Tidig avtransport oavsett.\n\nTRUBBIGT VÅLD:\nSänkt medvetande (RLS>1, GCS<15)? →\nSmärta/ömhet i ryggen? Neurologiska bortfall? Anatomisk felställning? →\nTypisk skademekanism? (kraftigt våld mot huvud/hals/bål/bäcken, deceleration, fall, ur fordon, dykning grunt vatten) →\nTecken alkohol/drog? Distraherande skada? Oförmåga kommunicera? →\nJA på relevanta → SRB. Annars ej indicerad.\n\nDistraherande skada = skada så svår att den döljer andra: långa rörbensfrakturer, inre organskada, stora sårskador, omfattande brännskador.' },
+
+  { id:'eir_4v', cat:'SRB', builtin:true, title:'112-larm – 4V',
+    body:'Vart – har olyckan inträffat; geografisk position\nVad – typ av olycka; trafikolycka, brand, skjutning, explosion\nVem – har råkat ut; numerär, vuxen/barn, civil/egen trupp\nVilka – hot/faror på platsen; pågående brand, explosionsrisk' },
+
+  { id:'eir_bokstavering', cat:'SAMBAND', builtin:true, title:'Bokstavering (svensk/NATO)',
+    body:'Adam-Alpha, Bertil-Bravo, Cesar-Charlie, David-Delta, Erik-Echo, Filip-Foxtrot, Gustav-Golf, Helge-Hotel, Ivar-India, Johan-Juliett, Kalle-Kilo, Ludvig-Lima, Martin-Mike, Niklas-November, Olof-Oscar, Petter-Papa, Qvintus-Quebec, Rudolf-Romeo, Sigurd-Sierra, Tore-Tango, Urban-Uniform, Viktor-Victor, Wilhelm-Whiskey, Xerxes-X-ray, Yngve-Yankee, Zäta-Zulu, Åke-Alfa Alfa, Ärling-Alfa Echo, Östen-Oscar Echo.\n\nSIFFROR: nolla, ett, tvåa, trea, fyra, femma, sexa, sju, åtta, nia.\nHÖRBARHET: god (5), godtagbar (3), dålig (1).' },
+
+  { id:'eir_radio', cat:'SAMBAND', builtin:true, title:'Radioterminologi',
+    body:'Minne: HÖGT, BLÖTT och FRITT.\n\nFRÅN – talar om vem som sänder\nKOM – anropad station ska svara\nUPPFATTAT – mottagande station kvitterar\nSLUT, KOM – sändaren klar med signalering\nKLART SLUT – avslutar signaleringen (sändaren, ej mottagaren)\nUPPFATTAT KLART SLUT – kvittens och avslut\nFÖRBINDELSEN PROVAS – kontrollera förbindelsen\nREPETERA ALLT FÖRE/ORD EFTER – omfrågning\nJAG REPETERAR – svar vid omfrågning\nJAG ÅTERKALLAR – återkallar redan kvitterat meddelande\nKOLLATIONERA – begär återläsning\nFEL – rättar sig själv\nRÄTT – återläsning korrekt\nVIDARESIGNALERA TILL – signalera till annan enhet\n\nTÄNK – TRYCK – TALA' },
+
+  { id:'eir_lp', cat:'HLS', builtin:true, title:'Landing Point – kom ihåg',
+    body:'LANDING SITE (LS) inkl riskområde: 50×50 m, inga kablar/ledningar/hinder. Inflygning mot vinden.\n\nLANDING POINT (LP) exakt landningsplats: 15×15 m, max lutning 5°, inga lösa föremål, all utr surrad, inget högre än 0,3 m. Vid IED/minhot: 5-20 sök.\n\nFÖRBEREDELSER: inget ovanför huvudet mot rotorn, hörselskydd + skyddsglasögon, längre föremål horisontellt, rök/indikator för vind.\n\nINVISNING: stå med vinden i ryggen, övervaka inflygningen, stå stadigt på knä – flytta inte på dig, invänta klartecken efter landning.\n\nMarschal/invisare A = 15 m, B = 20 m från hkp.' },
+
+  { id:'eir_kategorier', cat:'ÖVRIGT', builtin:true, title:'Tre kategorier av skadade',
+    body:'1. Soldater som överlever oberoende vilka åtgärder vi vidtar.\n2. Soldater som dör oberoende vilka åtgärder vi vidtar.\n3. Soldater som dör av behandlingsbara skador om inte vi omedelbart utför livräddande åtgärder.\n\nDet är för dessa (kategori 3) vi kämpar!\n\n"The fate of the wounded lies in the hands of the ones who apply the first dressing."' },
+];
+
+/* Hybrid lagring: localStorage (permanent, även nedladdad fil) med
+   window.storage som fallback i appmiljön. */
+const NOTES_KEY = 'tccc_fickminnen_v1';
+
+function hasLocalStorage() {
+  try {
+    const t = '__t';
+    localStorage.setItem(t, t);
+    localStorage.removeItem(t);
+    return true;
+  } catch(e) { return false; }
+}
+const LS_OK = hasLocalStorage();
+
+async function persistNotes() {
+  // Spara endast egna fickminnen (ej inbyggda)
+  const userNotes = notes.filter(n => !n.builtin);
+  if (LS_OK) {
+    try { localStorage.setItem(NOTES_KEY, JSON.stringify(userNotes)); } catch(e) {}
+  }
+  if (typeof window.storage !== 'undefined') {
+    try { await window.storage.set(NOTES_KEY, JSON.stringify(userNotes)); } catch(e) {}
+  }
+}
+
+async function loadNotes() {
+  let loaded = null;
+
+  // Försök localStorage först
+  if (LS_OK) {
+    try {
+      const raw = localStorage.getItem(NOTES_KEY);
+      if (raw) loaded = JSON.parse(raw);
+    } catch(e) {}
+  }
+
+  // Annars appens storage
+  if (!loaded && typeof window.storage !== 'undefined') {
+    try {
+      const r = await window.storage.get(NOTES_KEY);
+      if (r) loaded = JSON.parse(r.value);
+    } catch(e) {}
+  }
+
+  const userNotes = Array.isArray(loaded) ? loaded.filter(n => !n.builtin) : [];
+  userNotes.sort((a,b) => b.created - a.created);
+  // Inbyggda fickminnen alltid först, sedan egna
+  notes = [...BUILTIN_NOTES, ...userNotes];
+  renderNotes();
+}
+
+function filterCat(el) {
+  document.querySelectorAll('#catFilter .chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  activeCat = el.dataset.cat;
+  renderNotes();
+}
+
+function renderNotes() {
+  const search = (document.getElementById('noteSearch')?.value || '').toLowerCase();
+  let filtered = notes.filter(n => {
+    const catOk = activeCat === 'ALLA' || n.cat === activeCat;
+    const plain = (n.body || '').replace(/<[^>]+>/g,' ');
+    const searchOk = !search || n.title.toLowerCase().includes(search) || plain.toLowerCase().includes(search);
+    return catOk && searchOk;
+  });
+
+  const list = document.getElementById('notesList');
+  if (!filtered.length) {
+    list.innerHTML = `<div class="note-empty"><div class="big">📌</div><p>${notes.length ? 'Inga fickminnen matchar din sökning.' : 'Inga fickminnen än.<br>Tryck "+ Nytt fickminne" för att lägga till ditt första.'}</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(n => {
+    if (n.builtin) {
+      return `
+        <div class="note-card builtin">
+          <div class="note-head">
+            <span class="note-cat">${n.cat}</span>
+            <span class="note-title">${esc(n.title)}</span>
+          </div>
+          <div class="note-body">${esc(n.body)}</div>
+        </div>`;
+    }
+    return `
+      <div class="note-card">
+        <div class="note-head">
+          <span class="note-cat">${n.cat}</span>
+          <span class="note-title">${esc(n.title)}</span>
+        </div>
+        <div class="note-body">${esc(n.body)}</div>
+        <div class="note-actions">
+          <button class="note-btn" onclick="editNote('${n.id}')">✎ Redigera</button>
+          <button class="note-btn del" onclick="deleteNote('${n.id}')">✕ Radera</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
+function openNoteEditor() {
+  editingId = null;
+  document.getElementById('editorTitle').textContent = 'Nytt fickminne';
+  document.getElementById('noteTitleInput').value = '';
+  document.getElementById('noteCatInput').value = 'SJUKVÅRD';
+  document.getElementById('noteBodyInput').value = '';
+  document.getElementById('noteEditor').classList.add('active');
+}
+
+function editNote(id) {
+  const n = notes.find(x => x.id === id);
+  if (!n) return;
+  editingId = id;
+  document.getElementById('editorTitle').textContent = 'Redigera fickminne';
+  document.getElementById('noteTitleInput').value = n.title;
+  document.getElementById('noteCatInput').value = n.cat;
+  document.getElementById('noteBodyInput').value = n.body;
+  document.getElementById('noteEditor').classList.add('active');
+}
+
+function closeNoteEditor() {
+  document.getElementById('noteEditor').classList.remove('active');
+}
+
+function closeNoteBackdrop(e) {
+  if (e.target === document.getElementById('noteEditor')) closeNoteEditor();
+}
+
+async function saveNote() {
+  const title = document.getElementById('noteTitleInput').value.trim();
+  const cat = document.getElementById('noteCatInput').value;
+  const body = document.getElementById('noteBodyInput').value.trim();
+  if (!title) { alert('Ange en titel'); return; }
+
+  const id = editingId || ('n' + Date.now());
+  const existing = notes.find(x => x.id === id);
+  const note = { id, title, cat, body, created: existing ? existing.created : Date.now() };
+
+  if (existing) {
+    Object.assign(existing, note);
+  } else {
+    notes.unshift(note);
+  }
+  await persistNotes();
+  closeNoteEditor();
+  renderNotes();
+}
+
+let pendingDeleteId = null;
+
+function deleteNote(id) {
+  pendingDeleteId = id;
+  document.getElementById('confirmDialog').classList.add('active');
+}
+
+function cancelDelete() {
+  pendingDeleteId = null;
+  document.getElementById('confirmDialog').classList.remove('active');
+}
+
+async function confirmDelete() {
+  if (pendingDeleteId !== null) {
+    notes = notes.filter(x => x.id !== pendingDeleteId);
+    await persistNotes();
+    renderNotes();
+  }
+  pendingDeleteId = null;
+  document.getElementById('confirmDialog').classList.remove('active');
+}
+
+/* Export/import av egna fickminnen (ej inbyggda) */
+function exportNotes() {
+  const userNotes = notes.filter(n => !n.builtin);
+  if (!userNotes.length) {
+    alert('Du har inga egna fickminnen att exportera än.');
+    return;
+  }
+  const data = JSON.stringify(userNotes, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = 'fickminnen-' + d + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importNotes(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!Array.isArray(imported)) throw new Error('fel format');
+      let added = 0;
+      for (const n of imported) {
+        if (!n.title || !n.body) continue;
+        // Nytt id för att undvika krockar
+        const id = 'n' + Date.now() + Math.floor(Math.random()*1000);
+        notes.push({ id, title: n.title, cat: n.cat || 'ÖVRIGT', body: n.body, created: Date.now() });
+        added++;
+      }
+      await persistNotes();
+      // Lägg egna sist, inbyggda först, sortera egna på skapad
+      const userNotes = notes.filter(x => !x.builtin).sort((a,b)=>b.created-a.created);
+      notes = [...BUILTIN_NOTES, ...userNotes];
+      renderNotes();
+      alert(added + ' fickminne(n) importerade.');
+    } catch(err) {
+      alert('Kunde inte läsa filen. Kontrollera att det är en giltig fickminnes-export (.json).');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+// Init
+loadNotes();
+renderScenarios();
+restoreLastTab();
+
+// Registrera service worker för offline-stöd (PWA)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
